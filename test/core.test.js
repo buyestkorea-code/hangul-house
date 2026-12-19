@@ -167,3 +167,11 @@ test('틀린 것은 복습에 모이고 맞히면 빠진다', () => {
   C.reviewed(s, '나비');
   assert.deepStrictEqual(C.reviewList(s), ['곰']);
 });
+
+test('챕터마다 새로 배우는 자음과 받침은 낱말에 한 번 이상 나온다', () => {
+  for (const ch of C.CHAPTERS) {
+    const parts = ch.words.flatMap(([w]) => [...w]).map((x) => C.decompose(x));
+    for (const x of ch.cons || '') assert.ok(parts.some((d) => d.cho === x), `${ch.name} ${x}`);
+    for (const x of ch.batchim || '') assert.ok(parts.some((d) => d.jong === x), `${ch.name} 받침 ${x}`);
+  }
+});

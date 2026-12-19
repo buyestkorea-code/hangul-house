@@ -240,7 +240,7 @@ const URL_ = 'http://127.0.0.1:4173/';
           if (c >= 8) await once('14b-build-batchim'); else await once('14-build');
           for (const k of ['cho', 'jung', 'jong']) if (d[k]) await page.locator(`.tiles.pick.${k} button`, { hasText: d[k] }).click();
         } else if (await has('.choices')) {
-          await click((await page.locator('.ask').textContent()).replace('🔊 ', ''));
+          await page.locator('.choices [data-answer]').click();
         } else break;
         await tick();
       }

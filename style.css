@@ -346,3 +346,39 @@ body.in-house main { flex: 1; min-height: 0; gap: 8px; }
   .party { gap: 2px; }
   .star-friend { width: 34vmin; height: 34vmin; }
 }
+
+/* ===== 다듬기: 연한 테두리, 부드러운 그림자, 차분한 파스텔 ===== */
+:root { --ink: #4a3358; --line: #ead3ea; --soft: 0 6px 16px rgb(132 76 140 / .16); --ground: #ffe9f2; }
+html { background: #ffe9f2; }
+body { background: radial-gradient(60% 40% at 12% 0%, #ffd3e6 0, transparent 100%), radial-gradient(55% 45% at 100% 30%, #e6dbff 0, transparent 100%), radial-gradient(70% 45% at 30% 105%, #d6efff 0, transparent 100%), #fff3f8; background-attachment: fixed; }
+button, .wallet, .mission, .namebox, .plate, .field, .paper, .cell, .peekpic, .modal .card { border: 2px solid var(--line); box-shadow: var(--soft); }
+button { background-color: #fffdfd; border-radius: 22px; box-shadow: var(--soft), inset 0 -4px 0 rgb(132 76 140 / .09); transition: transform .12s; }
+button:active { transform: scale(.96); box-shadow: inset 0 2px 6px rgb(132 76 140 / .2); }
+.round { box-shadow: var(--soft); }
+.room, .stage-wrap > .room { border: 5px solid #fff; box-shadow: 0 10px 28px rgb(132 76 140 / .22); }
+.floor { border-top: 3px solid rgb(255 255 255 / .75); }
+.village { border: 5px solid #fff; box-shadow: 0 10px 28px rgb(132 76 140 / .18); background: radial-gradient(circle at 20% 108%, #c6ecb0 0 38%, transparent 38.5%), radial-gradient(circle at 85% 112%, #b2e3a4 0 46%, transparent 46.5%), linear-gradient(#d5ecff, #f4fbff); }
+.place.course { background: linear-gradient(160deg, #fffbe0, #ffeaa0); }
+.m1 { background: linear-gradient(160deg, #fff3c4, #ffdd85); }
+.m2 { background: linear-gradient(160deg, #e3f4ff, #bfe2ff); }
+.m3 { background: linear-gradient(160deg, #ffe6ee, #ffc4d6); }
+.adventure, .adventure.myname, .adventure.review { background: linear-gradient(160deg, #fff3e0, #ffd3a8); }
+.ask { background: linear-gradient(160deg, #fff0b8, #ffd76e); }
+.ask.plain { background: #fffdfd; }
+.tab.on, .tray .tabs button.on { background: linear-gradient(160deg, #ff9ac0, #f36fa4); color: #fff; border-color: #fff; }
+.menu b svg { width: 56px; height: 56px; display: block; }
+.menu.wide b svg { width: 46px; height: 46px; }
+.adventure b svg { width: 48px; height: 48px; display: block; }
+.stage b svg, .crawler .stage b svg { width: 40px; height: 40px; display: block; }
+.crawler .stage { border: 4px solid #fff; background: radial-gradient(circle at 35% 28%, #e4f9d6, #a9e096 70%); }
+.crawler .stage:nth-child(odd) { background: radial-gradient(circle at 35% 28%, #d9f4cc, #8fd48a 70%); }
+.crawler .stage.locked { background: radial-gradient(circle at 35% 28%, #f7f4fb, #ddd5e8 70%); }
+.stop b { border: 3px solid #fff; background: linear-gradient(160deg, #fff0b8, #ffd76e); }
+.slots b { border: 3px dashed #d8b4da; box-shadow: none; }
+.thing svg, .mole svg, .place i svg, .prize svg { filter: drop-shadow(0 3px 2px rgb(92 50 100 / .2)); }
+.readword { font-size: clamp(3rem, 15vw, 5.5rem); }
+.blend { font-size: 1.6rem; color: #b0447c; min-height: 1.4em; }
+.party { background: linear-gradient(rgb(255 196 222 / .97), rgb(201 176 255 / .97)); }
+.mini .enter { background: transparent; border: 0; box-shadow: none; }
+.mini .enter::after { content: '방 꾸미러 가기'; border: 3px solid #fff; background: linear-gradient(160deg, #ff9ac0, #f36fa4); color: #fff; box-shadow: var(--soft); }
+.syllable { border: 2px solid var(--line); box-shadow: var(--soft); }

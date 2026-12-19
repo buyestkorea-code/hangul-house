@@ -1,9 +1,34 @@
 // 직접 그린 SVG: 두더지 두리와 집 꾸미기 물건. 외곽선 색과 둥근 모서리로 한 세트처럼 보이게 한다.
 (function (root) {
   'use strict';
-  const INK = '#2d2440';
+  const INK = '#4a3358';
+  const LINE = '#7d5a86';
+  // 원색을 부드러운 색으로 바꾼다
+  const SOFT = { '#e8503a': '#ff8593', '#ffc933': '#ffd76e', '#f2a900': '#ffc466', '#c98a4b': '#e3b48e', '#8a5a2b': '#bd8865', '#6fb7e8': '#9fd0fb', '#57b46f': '#8fd3a5',
+    '#3e8e5a': '#72c093', '#7fd08f': '#b7e9be', '#e3a857': '#f2cc97', '#e07a4f': '#f5a98f', '#6a4c93': '#ab90d4', '#8a8398': '#bcb3ce', '#8b6f8f': '#c1a5c8', '#7a4f2b': '#bd9273', '#9aa': '#bbb' };
+  // 색 하나를 흰색(+) 또는 어두운 보라(-) 쪽으로 섞는다
+  const mix = (hex, k) => {
+    const full = hex.length === 4 ? [...hex.slice(1)].map((ch) => ch + ch).join('') : hex.slice(1);
+    const to = k > 0 ? [255, 255, 255] : [110, 60, 130];
+    return `#${[0, 2, 4].map((i, n) => {
+      const v = parseInt(full.slice(i, i + 2), 16);
+      return Math.round(v + (to[n] - v) * Math.abs(k)).toString(16).padStart(2, '0');
+    }).join('')}`;
+  };
+  // 납작한 색을 왼쪽 위에서 빛을 받는 둥근 면으로 바꾼다. 같은 색은 같은 이름을 써서 겹쳐도 모양이 같다.
+  const shade = (body) => {
+    const used = new Set();
+    const out = body.replace(/fill="(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})"/g, (all, raw) => {
+      if (raw === INK) return all;
+      const hex = SOFT[raw] || raw;
+      used.add(hex);
+      return `fill="url(#g${hex.slice(1)})"`;
+    });
+    const defs = [...used].map((hex) => `<radialGradient id="g${hex.slice(1)}" cx=".34" cy=".26" r=".92"><stop offset="0" stop-color="${mix(hex, 0.6)}"/><stop offset=".5" stop-color="${mix(hex, 0)}"/><stop offset="1" stop-color="${mix(hex, -0.16)}"/></radialGradient>`).join('');
+    return (defs ? `<defs>${defs}</defs>` : '') + out;
+  };
   const svg = (body, vb) =>
-    `<svg viewBox="${vb || '0 0 100 100'}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`;
+    `<svg viewBox="${vb || '0 0 100 100'}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" stroke="${LINE}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${shade(body)}</svg>`;
   const r = (x, y, w, h, fill, rx) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx === undefined ? 5 : rx}" fill="${fill}"/>`;
   const c = (x, y, rad, fill) => `<circle cx="${x}" cy="${y}" r="${rad}" fill="${fill}"/>`;
   const e = (x, y, rx, ry, fill) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}"/>`;
@@ -83,7 +108,7 @@
   ].map((it) => ({ ...it, art: svg(it.art) }));
 
   const WALLS = [
-    { id: 'wall-sky', name: '하늘 방', price: 0, css: '#bfe3f5' },
+    { id: 'wall-sky', name: '하늘 방', price: 0, css: 'linear-gradient(#cfe9ff, #eef8ff)' },
     { id: 'wall-mint', name: '풀잎 방', price: 25, css: 'repeating-linear-gradient(90deg,#cdeccd 0 28px,#bfe5c2 28px 56px)' },
     { id: 'wall-pink', name: '딸기 방', price: 0, css: 'radial-gradient(#fff 5px,transparent 6px) 0 0/46px 46px, #ffc9d3' },
     { id: 'wall-night', name: '별밤 방', price: 40, css: 'radial-gradient(#ffe58a 2px,transparent 3px) 0 0/53px 61px, radial-gradient(#fff 1px,transparent 2px) 20px 30px/37px 43px, #4a4580' },
@@ -96,7 +121,7 @@
   );
 
   const FLOORS = [
-    { id: 'floor-wood', name: '나무 바닥', price: 0, css: 'repeating-linear-gradient(90deg, #e3a857 0 58px, #c98a4b 58px 62px)' },
+    { id: 'floor-wood', name: '나무 바닥', price: 0, css: 'linear-gradient(rgb(255 255 255 / .28), transparent 60%), repeating-linear-gradient(90deg, #f2d3ab 0 58px, #e2b98e 58px 61px)' },
     { id: 'floor-check', name: '체크 바닥', price: 20, css: 'repeating-conic-gradient(#ffd0e0 0 25%, #fff 0 50%) 0 0 / 52px 52px' },
     { id: 'floor-grass', name: '잔디 바닥', price: 25, css: 'radial-gradient(#fff 3px, #ffd94d 5px, transparent 6px) 0 0 / 66px 54px, #8fd05a' },
     { id: 'floor-star', name: '별빛 카펫', price: 35, css: 'radial-gradient(#fff6a8 3px, transparent 4px) 0 0 / 40px 36px, #8a6fd0' },
@@ -141,11 +166,25 @@
   // wear = { head: id, face: id, ... }
   function dressed(friend, wear) {
     const on = WEAR.filter((w) => wear && wear[w.slot] === w.id);
-    const layer = (list) => list.map((w) => w.draw(FIT[friend.id])).join('');
+    const layer = (list) => shade(list.map((w) => w.draw(FIT[friend.id])).join(''));
     return friend.art
       .replace(/(<svg[^>]*>)/, (open) => open + layer(on.filter((w) => w.slot === 'back')))
       .replace('</svg>', `${layer(on.filter((w) => w.slot !== 'back'))}</svg>`);
   }
 
-  root.Art = { WEAR, dressed, FLOORS, PLACES, acorn, trophy, FRIENDS, ITEMS, WALLS };
+  const heartAt = (x, y, k) => p(`M${x} ${y + k} C${x - 2 * k} ${y - k * 0.2} ${x - k} ${y - k * 1.3} ${x} ${y - k * 0.4} C${x + k} ${y - k * 1.3} ${x + 2 * k} ${y - k * 0.2} ${x} ${y + k}Z`, '#ff8fb4');
+  const ICONS = {
+    talk: svg(p('M10 22 Q10 10 24 10 H76 Q90 10 90 24 V56 Q90 68 76 68 H48 L28 90 L32 68 H24 Q10 68 10 54Z', '#c9a7ff') + c(32, 39, 6, '#fff') + c(50, 39, 6, '#fff') + c(68, 39, 6, '#fff')),
+    pencil: svg(p('M62 10 L90 38 L38 90 L8 92 L10 62Z', '#ffd76e') + p('M62 10 L90 38 L80 48 L52 20Z', '#ff8fb4') + p('M10 62 L38 90 L8 92Z', '#f2d3ab') + p('M20 82 L11 91')),
+    crayon: svg(p('M58 12 L88 42 L44 86 L14 56Z', '#ff8fb4') + p('M14 56 L44 86 L10 90Z', '#ffc2d6') + p('M32 38 L62 68 M46 24 L76 54')),
+    puzzle: svg(p('M14 30 H38 Q30 8 50 8 Q70 8 62 30 H86 V54 Q64 46 66 64 Q68 80 86 72 V92 H14Z', '#8fd3a5')),
+    book: svg(p('M50 24 Q28 8 8 18 V80 Q28 70 50 86 Q72 70 92 80 V18 Q72 8 50 24Z', '#9fd0fb') + p('M50 24 V86 M18 34 Q30 30 40 37 M18 50 Q30 46 40 53 M60 37 Q70 30 82 34') + heartAt(70, 54, 8)),
+    cup: svg(r(30, 80, 40, 13, '#e3b48e') + r(43, 60, 14, 22, '#ffd76e') + p('M22 10 H78 V34 Q76 64 50 64 Q24 64 22 34Z', '#ffd76e') + p('M22 18 Q6 18 9 32 Q14 44 28 42 M78 18 Q94 18 91 32 Q86 44 72 42') + heartAt(50, 34, 10)),
+    lock: svg(p('M32 46 V32 Q32 12 50 12 Q68 12 68 32 V46') + r(20, 44, 60, 46, '#d8d0e6', 14) + c(50, 64, 6, '#fff') + p('M50 68 V76')),
+    picture: svg(r(8, 16, 84, 68, '#fff', 12) + r(18, 26, 64, 48, '#cfe9ff', 6) + c(64, 40, 8, '#ffd76e') + p('M18 74 L40 46 L56 64 L66 54 L82 74Z', '#8fd3a5')),
+    cards: svg(p('M14 24 L50 14 L66 74 L30 84Z', '#c9a7ff') + r(40, 20, 46, 66, '#fff', 8) + heartAt(63, 52, 14)),
+    again: svg(p('M80 40 A32 32 0 1 0 82 58', 'none') + p('M84 16 L82 44 L56 36Z', '#ff8fb4')),
+  };
+
+  root.Art = { ICONS, WEAR, dressed, FLOORS, PLACES, acorn, trophy, FRIENDS, ITEMS, WALLS };
 })(this);
