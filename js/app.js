@@ -1,13 +1,13 @@
 (function () {
   'use strict';
   const C = window.Core;
-  const { PLACES, acorn, trophy, FRIENDS, ITEMS, WALLS } = window.Art;
+  const { WEAR, dressed, FLOORS, PLACES, acorn, trophy, FRIENDS, ITEMS, WALLS } = window.Art;
   const TROPHIES = C.CHAPTERS.map((ch, i) => trophy(i, (ch.batchim || (i > 0 && ch.cons) || ch.vows)[0]));
   const THINGS = ITEMS.concat(TROPHIES);
   let stickers = []; // 가족이 직접 넣은 그림. 이 기기의 IndexedDB 에만 있다.
   const stickerThing = (s, i) => ({ id: s.id, name: `내 스티커 ${i + 1}`, price: 0, w: 22, art: `<img src="${s.url}" alt="" draggable="false">` });
   const things = () => THINGS.concat(stickers.map(stickerThing));
-  const HIGH = ['window', 'frame', 'clock', 'star', 'balloon', 'rainbow', 'ribbon'];
+  const HIGH = ['window', 'frame', 'clock', 'star', 'balloon', 'rainbow', 'ribbon', 'garland', 'moonlamp'];
   const acornIcon = () => el('i', { class: 'acorn', html: acorn });
   const KEY = 'geuljajip-v1';
   const app = document.getElementById('app');
@@ -81,6 +81,7 @@
   }
   function screen(title, back, ...body) {
     screenId++;
+    document.body.classList.remove('in-house');
     app.replaceChildren(
       el('header', { class: 'top' },
         back ? button('round', '뒤로', back, '◀') : el('span', { class: 'round ghost' }),
@@ -91,18 +92,84 @@
   }
   const refreshWallet = () => app.querySelector('.wallet')?.replaceWith(wallet());
 
-  // 잘했어요 → 별. 선물이 쌓이면 상자를 연다.
+  // ---- 축하 연출 ----
+  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const BITS = ['#ff6fae', '#ffd94d', '#8fd6ff', '#a8e070', '#c9a7ff', '#ff9f43'];
+
+  // 가운데에서 색종이·별·하트가 터져 나와 떨어진다
+  function confetti(count) {
+    if (calm()) return;
+    const layer = el('div', { class: 'confetti', 'aria-hidden': 'true' });
+    document.body.append(layer);
+    for (let i = 0; i < (count || 60); i++) {
+      const shape = i % 5 === 0 ? '★' : i % 7 === 0 ? '♥' : '';
+      const bit = el('i', { class: shape ? 'shape' : '' }, shape);
+      bit.style[shape ? 'color' : 'background'] = BITS[i % BITS.length];
+      layer.append(bit);
+      const angle = rand(0, Math.PI * 2);
+      const far = rand(90, 260);
+      const x = Math.cos(angle) * far;
+      const y = Math.sin(angle) * far - 80;
+      bit.animate([
+        { transform: 'translate(0, 0) scale(.2) rotate(0deg)', opacity: 1 },
+        { transform: `translate(${x}px, ${y}px) scale(1.2) rotate(${rand(-300, 300)}deg)`, opacity: 1, offset: 0.45 },
+        { transform: `translate(${x * 1.25}px, ${y + rand(220, 420)}px) scale(.9) rotate(${rand(-600, 600)}deg)`, opacity: 0 },
+      ], { duration: rand(1400, 2200), easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' });
+    }
+    setTimeout(() => layer.remove(), 2400);
+  }
+
+  const PRAISE = ['참 잘했어!', '최고야!', '멋지다!', '반짝반짝!', '대단해!'];
+
+  // 잘했어요 → 친구가 뛰고 별이 하나씩 나와 지갑으로 날아간다. 선물이 쌓이면 상자를 연다.
   function reward(stars, key, then) {
     stars = C.addReward(state, stars, key);
     save();
-    refreshWallet();
     good();
-    const pop = el('div', { class: 'cheer', role: 'status' }, '⭐'.repeat(stars));
+    const praise = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+    const row = el('div', { class: 'won' }, Array.from({ length: stars }, () => el('span', null, '⭐')));
+    const pop = el('div', { class: 'party', role: 'status' },
+      el('div', { class: 'rays', 'aria-hidden': 'true' }),
+      el('div', { class: 'star-friend', html: dressed(buddy(), state.wear) }),
+      row,
+      el('strong', null, praise));
     app.append(pop);
-    later(() => {
+    const finish = () => {
       pop.remove();
+      refreshWallet();
       if (C.giftsWaiting(state) > 0) gift(then); else then();
-    }, 1100);
+    };
+    if (calm()) { later(finish, 700); return; }
+    say(praise);
+    confetti(40 + stars * 8);
+    const step = Math.min(220, 900 / stars);
+    [...row.children].forEach((star, i) => {
+      star.animate([
+        { transform: 'scale(0) rotate(-180deg)' },
+        { transform: 'scale(1.5) rotate(10deg)', offset: 0.7 },
+        { transform: 'scale(1) rotate(0deg)' },
+      ], { duration: 450, delay: 150 + i * step, fill: 'both', easing: 'ease-out' });
+      later(() => chime([660 + i * 110]), 200 + i * step);
+    });
+    later(() => {
+      const target = app.querySelector('.wallet');
+      if (!target) return;
+      const to = target.getBoundingClientRect();
+      [...row.children].forEach((star, i) => {
+        const from = star.getBoundingClientRect();
+        star.animate([
+          { transform: 'translate(0, 0) scale(1)' },
+          { transform: `translate(${to.left + 16 - from.left}px, ${to.top - from.top}px) scale(.35)` },
+        ], { duration: 450, delay: i * 60, fill: 'forwards', easing: 'cubic-bezier(.5,-0.2,.7,1)' });
+      });
+    }, 1350);
+    later(() => {
+      refreshWallet();
+      app.querySelector('.wallet')?.classList.add('bump');
+      chime([988, 1319]);
+    }, 1900);
+    later(finish, 2300);
   }
 
   function modal(...kids) {
@@ -121,6 +188,7 @@
         save();
         refreshWallet();
         chime([523, 659, 784, 1047]);
+        confetti(70);
         const name = got.item ? got.item.name : `도토리 ${got.acorns}개`;
         say(`${name}! 집에 놓아 보세요.`);
         box.firstChild.replaceChildren(
@@ -145,6 +213,7 @@
     const talk = button('guide', `${friend.name}의 말`, () => say(line), [el('i', { html: friend.art }), el('span', null, line)]);
     screen(appTitle(), null,
       talk,
+      preview(),
       el('nav', { class: 'village', 'aria-label': '반짝 마을' },
         place('course', '글자 여행 떠나기', `${at + 1}. ${C.CHAPTERS[at].name}`, map),
         place('free', '자유 놀이', '하고 싶은 것 고르기', freeMenu),
@@ -169,14 +238,37 @@
     }
   }
 
-  // ---- 우리 집 ----
-  function house() {
+  // 첫 화면에 보이는 우리 방
+  function preview() {
+    view.room = 'living';
+    view.picked = null;
+    const room = roomNode();
+    room.setAttribute('inert', '');
+    return el('div', { class: 'mini' }, room, button('enter', '방 꾸미러 가기', () => { say('우리 집이야. 예쁘게 꾸며 보자!'); house(); }, '🎀 방 꾸미러 가기'));
+  }
+
+  // ---- 우리 집: 큰 방을 보면서 바로 꾸민다 ----
+  const ROOMS = [['living', '거실'], ['bedroom', '침실'], ['play', '놀이방']];
+  const view = { room: 'living', tab: 'items', picked: null, removing: false, note: '', scroll: 0 };
+  const roomOf = (spot) => spot.room || 'living';
+  const buddy = () => FRIENDS.find((p) => p.id === state.buddy) || FRIENDS[0];
+  const wallOf = () => WALLS.find((w) => w.id === ((state.walls && state.walls[view.room]) || state.wall)) || WALLS[0];
+  const floorOf = () => FLOORS.find((x) => x.id === (state.floors && state.floors[view.room])) || FLOORS[0];
+
+  function placeThing(it) {
+    const n = state.placed.filter((p) => roomOf(p) === view.room).length;
+    state.placed.push({ id: it.id, room: view.room, x: 18 + ((n * 23) % 66), y: HIGH.includes(it.id) ? 26 : 70 + (n % 3) * 7 });
+  }
+
+  function roomNode() {
     const room = el('div', { class: 'room' });
-    const wall = WALLS.find((w) => w.id === state.wall) || WALLS[0];
     const back = el('div', { class: 'wall' });
-    back.style.background = wall.css;
-    room.append(back, el('div', { class: 'floor' }));
+    back.style.background = wallOf().css;
+    const floor = el('div', { class: 'floor' });
+    floor.style.background = floorOf().css;
+    room.append(back, floor);
     for (const spot of state.placed) {
+      if (roomOf(spot) !== view.room) continue;
       const item = things().find((it) => it.id === spot.id);
       if (item) room.append(furniture(item, spot, room));
     }
@@ -186,28 +278,28 @@
       pal.classList.remove('hop');
       void pal.offsetWidth;
       pal.classList.add('hop');
-    }, el('span', { html: friend.art }));
-    room.append(pal, el('div', { class: 'plate' }, `${state.name}의 집`));
-    screen('우리 집', home,
-      room,
-      button('big', '집 꾸미기', () => decorate()),
-      el('div', { class: 'pals', role: 'group', 'aria-label': '친구 고르기' }, FRIENDS.map((p) => {
-        const b = button('pal', `친구 ${p.name}`, () => { state.buddy = p.id; save(); say(p.hello[0]); house(); },
-          [el('span', { html: p.art }), el('small', null, p.name)]);
-        b.setAttribute('aria-pressed', buddy().id === p.id);
-        return b;
-      })));
+    }, el('span', { html: dressed(friend, state.wear) }));
+    room.append(pal, el('div', { class: 'plate' }, `${state.name}의 ${ROOMS.find((r) => r[0] === view.room)[1]}`));
+    return room;
   }
 
-  // 물건: 끌어서 옮기기
+  // 물건: 끌어서 옮기고, 누르면 크기·방향을 바꾸는 손잡이가 나온다
   function furniture(item, spot, room) {
-    const node = el('div', { class: 'thing', html: item.art, role: 'img', 'aria-label': item.name });
-    node.style.cssText = `width:${item.w}%;left:${spot.x}%;top:${spot.y}%;z-index:${item.id === 'rug' ? 1 : Math.round(spot.y) + 10}`;
+    const node = el('div', { class: `thing${view.picked === spot.id ? ' picked' : ''}`, html: item.art, role: 'img', 'aria-label': item.name });
+    node.style.width = `calc(min(100cqw, 135cqh) * ${(item.w / 100) * (spot.s || 1)})`;
+    node.style.left = `${spot.x}%`;
+    node.style.top = `${spot.y}%`;
+    node.style.zIndex = item.id === 'rug' ? 1 : Math.round(spot.y) + 10;
+    if (spot.flip) node.style.transform = 'scaleX(-1)';
     node.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
       node.setPointerCapture(ev.pointerId);
       node.classList.add('lifted');
+      const start = [ev.clientX, ev.clientY];
+      let moved = false;
       const move = (m) => {
+        if (!moved && Math.hypot(m.clientX - start[0], m.clientY - start[1]) < 8) return;
+        moved = true;
         const b = room.getBoundingClientRect();
         spot.x = Math.min(94, Math.max(6, ((m.clientX - b.left) / b.width) * 100));
         spot.y = Math.min(90, Math.max(10, ((m.clientY - b.top) / b.height) * 100));
@@ -221,6 +313,7 @@
         node.removeEventListener('pointerup', up);
         node.removeEventListener('pointercancel', up);
         save();
+        if (!moved) pick(spot.id);
       };
       node.addEventListener('pointermove', move);
       node.addEventListener('pointerup', up);
@@ -229,13 +322,157 @@
     return node;
   }
 
-  const buddy = () => FRIENDS.find((p) => p.id === state.buddy) || FRIENDS[0];
+  function pick(id) {
+    view.picked = view.picked === id ? null : id;
+    if (app.querySelector('.stage-wrap.full')) fullRoom(); else house();
+  }
+  function handles(redraw) {
+    const spot = state.placed.find((p) => p.id === view.picked && roomOf(p) === view.room);
+    if (!spot) return null;
+    const change = (fn) => () => { fn(); save(); chime([659]); redraw(); };
+    const size = (d) => change(() => { spot.s = Math.min(2.2, Math.max(0.6, (spot.s || 1) + d)); });
+    return el('div', { class: 'handles', role: 'group', 'aria-label': '물건 바꾸기' },
+      button('', '크게', size(0.2), '➕ 크게'),
+      button('', '작게', size(-0.2), '➖ 작게'),
+      button('', '뒤집기', change(() => { spot.flip = !spot.flip; }), '↔ 뒤집기'),
+      button('', '치우기', change(() => { state.placed = state.placed.filter((p) => p !== spot); view.picked = null; }), '📦 치우기'));
+  }
+
+  // 아래쪽 보관함: 눌러서 사고, 놓고, 치운다
+  function tray() {
+    const list = view.tab === 'wear' ? WEAR.map((w) => ({ ...w, art: dressed(buddy(), { [w.slot]: w.id }) }))
+      : view.tab === 'walls' ? WALLS
+      : view.tab === 'floors' ? FLOORS
+        : view.tab === 'mine' ? stickers.map(stickerThing)
+          : TROPHIES.filter((t) => state.owned.includes(t.id)).concat(ITEMS);
+    const surface = view.tab === 'walls' || view.tab === 'floors';
+    const owned = (it) => view.tab === 'mine' || it.price === 0 || state.owned.includes(it.id);
+    const spotOf = (it) => state.placed.find((p) => p.id === it.id);
+    const isOn = (it) => (view.tab === 'wear' ? (state.wear || {})[it.slot] === it.id
+      : view.tab === 'walls' ? wallOf().id === it.id
+      : view.tab === 'floors' ? floorOf().id === it.id
+        : Boolean(spotOf(it)) && roomOf(spotOf(it)) === view.room);
+
+    function tap(it) {
+      if (view.removing) {
+        stickers = stickers.filter((x) => x.id !== it.id);
+        state.placed = state.placed.filter((p) => p.id !== it.id);
+        saveStickers().catch(() => {});
+        save();
+        house();
+        return;
+      }
+      let bought = false;
+      if (!owned(it)) {
+        if (!C.buy(state, it)) {
+          soft();
+          say(`도토리가 ${it.price - state.acorns}개 더 필요해. 글자 놀이를 하면 생겨!`);
+          return;
+        }
+        bought = true;
+        good();
+        say(`${it.name} 샀다!`);
+      }
+      if (view.tab === 'wear') {
+        const on = isOn(it);
+        state.wear = { ...state.wear, [it.slot]: on ? null : it.id };
+        say(on ? `${it.name} 벗었어.` : `${it.name}, 예쁘다!`);
+        if (!on) chime([784, 988, 1319]);
+      } else if (view.tab === 'walls') state.walls = { ...state.walls, [view.room]: it.id };
+      else if (view.tab === 'floors') state.floors = { ...state.floors, [view.room]: it.id };
+      else if (isOn(it)) { state.placed = state.placed.filter((p) => p.id !== it.id); view.picked = null; say(`${it.name} 치웠어.`); }
+      else {
+        // 다른 방에 있던 물건은 이 방으로 옮겨 온다
+        state.placed = state.placed.filter((p) => p.id !== it.id);
+        placeThing(it);
+        view.picked = it.id;
+        if (!bought) { chime([659, 784]); say(`${it.name} 놓았어.`); }
+      }
+      save();
+      house();
+      if (bought || (view.tab === 'wear' && isOn(it))) confetti(36);
+    }
+
+    const file = el('input', { class: 'file', type: 'file', accept: 'image/*', multiple: '', 'aria-label': '스티커 그림 넣기' });
+    file.addEventListener('change', async () => {
+      const opened = screenId;
+      let failed = 0;
+      for (const [i, chosen] of [...file.files].entries()) {
+        try { stickers.push({ id: `my-${Date.now()}-${i}`, url: await shrink(chosen) }); } catch (_) { failed++; }
+      }
+      try { await saveStickers(); } catch (_) { failed++; }
+      if (opened !== screenId) return;
+      view.note = failed ? '넣지 못한 그림이 있어요' : '';
+      house();
+    });
+
+    const tabs = [['items', '물건'], ['walls', '벽지'], ['floors', '바닥'], ['wear', '옷 입히기'], ['mine', '내 스티커']];
+    const cells = el('div', { class: 'shelf' },
+      view.tab === 'mine' && !view.removing ? el('label', { class: 'cell add' }, el('b', null, '➕'), el('small', null, view.note || '그림 넣기'), file) : null,
+      list.map((it) => {
+        const pic = el('div', { class: 'pic', html: it.art || '' });
+        if (it.css) pic.style.background = it.css;
+        return button(`cell${isOn(it) && !view.removing ? ' on' : ''}`, it.name, () => tap(it), [pic,
+          el('small', null, view.removing ? '지우기' : isOn(it) ? (surface ? '쓰는 중' : view.tab === 'wear' ? '입었어요' : '놓았어요') : owned(it) ? (spotOf(it) ? '가져오기' : it.name) : [acornIcon(), ` ${it.price}`])]);
+      }),
+      view.tab === 'mine' && stickers.length
+        ? button('cell add', view.removing ? '그만 지우기' : '스티커 지우기', () => { view.removing = !view.removing; house(); },
+          [el('b', null, view.removing ? '✔' : '🗑'), el('small', null, view.removing ? '그만 지우기' : '지우기')]) : null);
+    cells.addEventListener('scroll', () => { view.scroll = cells.scrollLeft + cells.scrollTop; });
+
+    return el('div', { class: 'tray' },
+      el('div', { class: 'tabs' }, tabs.map(([id, label]) => button(id === view.tab ? 'tab on' : 'tab', label, () => {
+        Object.assign(view, { tab: id, removing: false, note: '', scroll: 0 });
+        house();
+      })), button('tab', '아이템', () => bag())),
+      cells);
+  }
+
+  function house() {
+    const enter = !app.querySelector('.stage-wrap');
+    if (enter) Object.assign(view, { picked: null, removing: false, note: '' });
+    const keep = view.scroll;
+    screen('우리 집', home,
+      el('div', { class: `stage-wrap${view.tab === 'wear' ? ' dressing' : ''}` },
+        roomNode(),
+        button('zoom', '크게 보기', () => { view.picked = null; fullRoom(); }, '🔍 크게 보기'),
+        handles(house)),
+      el('div', { class: 'ask-row rooms' },
+        ROOMS.map(([id, label]) => button(id === view.room ? 'tab on' : 'tab', label, () => { view.room = id; view.picked = null; say(label); house(); })),
+        button('tab', '친구 바꾸기', pals)),
+      tray());
+    document.body.classList.add('in-house');
+    const shelf = app.querySelector('.shelf');
+    shelf.scrollLeft = keep;
+    shelf.scrollTop = keep;
+  }
+
+  // 화면 가득 보기. 방이 화면보다 넓으면 옆으로 밀어서 본다.
+  function fullRoom() {
+    const old = app.querySelector('.stage-wrap.full');
+    const left = old ? old.querySelector('.pan').scrollLeft : null;
+    old?.remove();
+    const pan = el('div', { class: 'pan' }, roomNode());
+    const box = el('div', { class: 'stage-wrap full' }, pan,
+      button('zoom', '작게 보기', () => { box.remove(); view.picked = null; house(); }, '✖ 작게 보기'),
+      handles(fullRoom));
+    app.querySelector('.stage-wrap')?.replaceChildren();
+    app.append(box);
+    pan.scrollLeft = left === null ? (pan.scrollWidth - pan.clientWidth) / 2 : left;
+  }
+
+  function pals() {
+    const box = modal(
+      el('p', null, '누구랑 놀까?'),
+      el('div', { class: 'pals', role: 'group', 'aria-label': '친구 고르기' }, FRIENDS.map((p) => {
+        const b = button('pal', `친구 ${p.name}`, () => { state.buddy = p.id; save(); say(p.hello[0]); box.remove(); house(); },
+          [el('span', { html: dressed(p, state.wear) }), el('small', null, p.name)]);
+        b.setAttribute('aria-pressed', buddy().id === p.id);
+        return b;
+      })));
+  }
 
   // ---- 내 스티커: 가지고 있는 그림을 넣어 방에 붙인다 ----
-  function placeThing(it) {
-    const n = state.placed.length;
-    state.placed.push({ id: it.id, x: 18 + ((n * 23) % 66), y: HIGH.includes(it.id) ? 26 : 70 + (n % 3) * 6 });
-  }
   const saveStickers = () => fontStore('readwrite', (s) => s.put(stickers, 'stickers'));
   async function loadStickers() {
     try {
@@ -253,81 +490,9 @@
     image.close();
     return canvas.toDataURL('image/png');
   }
-  function stickerBook(message, removing) {
-    const file = el('input', { class: 'file', type: 'file', accept: 'image/*', multiple: '', 'aria-label': '스티커 그림 넣기' });
-    file.addEventListener('change', async () => {
-      const opened = screenId;
-      let failed = 0;
-      for (const [i, chosen] of [...file.files].entries()) {
-        try { stickers.push({ id: `my-${Date.now()}-${i}`, url: await shrink(chosen) }); } catch (_) { failed++; }
-      }
-      try { await saveStickers(); } catch (_) { failed++; }
-      if (opened === screenId) stickerBook(failed ? '넣지 못한 그림이 있어요. 사진 파일을 골라 주세요.' : '');
-    });
-    const tap = (it) => {
-      if (removing) {
-        stickers = stickers.filter((x) => x.id !== it.id);
-        state.placed = state.placed.filter((p) => p.id !== it.id);
-        saveStickers().catch(() => {});
-      } else if (state.placed.some((p) => p.id === it.id)) state.placed = state.placed.filter((p) => p.id !== it.id);
-      else { placeThing(it); good(); }
-      save();
-      stickerBook('', removing);
-    };
-    screen('집 꾸미기', house,
-      shopTabs('mine'),
-      el('p', { class: 'hint' }, message || (removing ? '지울 스티커를 눌러요' : '좋아하는 그림이나 스티커 사진을 넣어요')),
-      removing ? null : file,
-      el('div', { class: 'grid shop' }, stickers.map(stickerThing).map((it) => {
-        const on = state.placed.some((p) => p.id === it.id);
-        return button(`cell${on && !removing ? ' on' : ''}`, it.name, () => tap(it),
-          [el('div', { class: 'pic', html: it.art }), el('small', null, removing ? '지우기' : on ? '집에 있어요' : '붙이기')]);
-      })),
-      stickers.length ? button('tiny', removing ? '그만 지우기' : '스티커 지우기', () => stickerBook('', !removing)) : null,
-      button('big', '집으로 가기', house));
-  }
 
-  const shopTabs = (on) => el('div', { class: 'tabs' }, [['items', '물건'], ['walls', '벽지'], ['bag', '아이템'], ['mine', '내 스티커']]
-    .map(([id, label]) => button(id === on ? 'tab on' : 'tab', label, () => decorate(id))));
-
-  // ---- 꾸미기 / 가게 ----
   function decorate(tab) {
-    if (tab === 'bag') { bag(); return; }
-    if (tab === 'mine') { stickerBook(); return; }
-    tab = tab === 'walls' ? 'walls' : 'items';
-    const list = tab === 'items' ? TROPHIES.filter((t) => state.owned.includes(t.id)).concat(ITEMS) : WALLS;
-    const owned = (it) => state.owned.includes(it.id) || (tab === 'walls' && it.price === 0);
-    const isOn = (it) => (tab === 'items' ? state.placed.some((p) => p.id === it.id) : state.wall === it.id);
-
-    function tap(it) {
-      if (!owned(it)) {
-        if (!C.buy(state, it)) {
-          soft();
-          say(`도토리가 ${it.price - state.acorns}개 더 필요해. 글자 놀이를 하면 생겨!`);
-          return;
-        }
-        good();
-        say(`${it.name} 샀다!`);
-      }
-      if (tab === 'walls') state.wall = it.id;
-      else if (isOn(it)) { state.placed = state.placed.filter((p) => p.id !== it.id); say(`${it.name} 치웠어.`); }
-      else {
-        placeThing(it);
-        say(`${it.name} 놓았어.`);
-      }
-      save();
-      decorate(tab);
-    }
-
-    screen('집 꾸미기', house,
-      shopTabs(tab),
-      el('div', { class: 'grid shop' }, list.map((it) => {
-        const pic = el('div', { class: 'pic', html: it.art || '' });
-        if (it.css) pic.style.background = it.css;
-        return button(`cell${isOn(it) ? ' on' : ''}`, it.name, () => tap(it), [pic, el('span', null, it.name),
-          el('small', null, isOn(it) ? '집에 있어요' : owned(it) ? '놓기' : [acornIcon(), ` ${it.price}`])]);
-      })),
-      button('big', '집으로 가기', house));
+    if (tab === 'bag') bag(); else house();
   }
 
   // ---- 자유 놀이: 글자 종류를 고르고, 놀이를 고른다 ----
@@ -466,7 +631,7 @@
 
   function bag() {
     screen('집 꾸미기', house,
-      shopTabs('bag'),
+      el('div', { class: 'tabs' }, button('tab on', '도움 아이템', bag)),
       el('div', { class: 'stack' }, C.HELPERS.map((h) => el('div', { class: 'report' },
         el('h2', null, `${h.icon} ${h.name} ${state.bag[h.id] || 0}개`),
         el('p', null, h.info),
@@ -501,6 +666,7 @@
 
   // ---- 내 이름 ----
   function nameCard(then) {
+    confetti(80);
     say(`${state.name}! 정말 잘 썼어.`);
     const box = modal(
       el('div', { class: 'namebox' }, state.name),
@@ -1194,6 +1360,7 @@
   }
 
   function cleared(c) {
+    later(() => confetti(90), 100);
     chapter(c);
     say(`우와! ${C.CHAPTERS[c].name} 여행을 끝냈어. 트로피를 집에 놓았어!`);
     const box = modal(

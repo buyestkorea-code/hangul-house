@@ -72,12 +72,20 @@
     { id: 'ribbon', name: '큰 리본', price: 20, w: 14, art: p('M50 44 Q14 12 8 34 Q4 60 50 52 Q96 60 92 34 Q86 12 50 44Z', '#c9a7ff') + p('M46 54 L30 90 L44 82 L52 92 L54 54Z', '#c9a7ff') + c(50, 48, 11, '#ffd94d') },
     { id: 'cushion', name: '하트 방석', price: 20, w: 17, art: p('M50 88 C2 60 10 14 36 20 Q46 22 50 34 Q54 22 64 20 C90 14 98 60 50 88Z', '#ff8fb4') + p('M26 38 Q28 28 38 30') },
     { id: 'rainbow', name: '무지개', price: 50, w: 34, art: p('M6 78 Q50 -4 94 78 H80 Q50 24 20 78Z', '#ff8fb4') + p('M20 78 Q50 24 80 78 H68 Q50 46 32 78Z', '#ffd94d') + p('M32 78 Q50 46 68 78 H58 Q50 64 42 78Z', '#8fd6ff') + c(12, 80, 10, '#fff') + c(88, 80, 10, '#fff') },
+    { id: 'sofa', name: '폭신 소파', price: 45, w: 34, art: r(14, 36, 72, 34, '#8fd6ff', 12) + r(4, 52, 18, 34, '#6fc3f0', 9) + r(78, 52, 18, 34, '#6fc3f0', 9) + r(20, 60, 60, 22, '#bfe8ff', 6) + p('M50 60 V82 M16 86 V94 M84 86 V94') },
+    { id: 'wardrobe', name: '옷장', price: 40, w: 24, art: r(16, 8, 68, 82, '#ffb3cd', 8) + p('M50 8 V90') + c(43, 50, 3, '#ffd94d') + c(57, 50, 3, '#ffd94d') + p('M24 90 V96 M76 90 V96') },
+    { id: 'slide', name: '미끄럼틀', price: 55, w: 32, art: p('M10 92 V26 M28 92 V26 M10 42 H28 M10 56 H28 M10 70 H28') + r(8, 18, 30, 12, '#ffd94d', 4) + p('M36 24 Q58 28 66 58 Q74 84 96 82 V94 Q64 98 54 66 Q48 40 36 38Z', '#ff8a7a') },
+    { id: 'swing', name: '그네', price: 50, w: 28, art: p('M8 94 L24 10 H76 L92 94') + p('M38 12 V66 M62 12 V66') + r(32, 66, 36, 10, '#c9a7ff', 4) },
+    { id: 'bath', name: '거품 욕조', price: 50, w: 30, art: c(30, 40, 9, '#fff') + c(46, 34, 12, '#fff') + c(64, 40, 10, '#fff') + p('M8 48 H92 Q90 84 66 86 H34 Q10 84 8 48Z', '#dff3ff') + p('M26 86 L22 96 M74 86 L78 96') },
+    { id: 'kitchen', name: '소꿉 부엌', price: 55, w: 30, art: r(8, 46, 84, 46, '#a8e070', 6) + r(16, 56, 30, 28, '#fff', 4) + r(54, 56, 30, 28, '#fff', 4) + r(6, 38, 88, 12, '#fff1dc', 3) + r(24, 22, 22, 16, '#ff8fb4', 4) + c(68, 30, 8, '#ffd94d') },
+    { id: 'garland', name: '깃발 장식', price: 20, w: 46, art: p('M2 30 Q50 56 98 30') + p('M10 34 L22 40 L13 56Z', '#ff8fb4') + p('M28 43 L40 45 L33 62Z', '#ffd94d') + p('M46 46 L58 46 L52 64Z', '#8fd6ff') + p('M64 44 L76 41 L71 59Z', '#a8e070') + p('M82 38 L92 33 L90 50Z', '#c9a7ff') },
+    { id: 'moonlamp', name: '달 전등', price: 35, w: 16, art: p('M50 0 V18') + p('M62 18 A34 34 0 1 0 84 70 A28 28 0 0 1 62 18Z', '#fff6a8') + spark(78, 30, 9) + spark(18, 76, 6) },
   ].map((it) => ({ ...it, art: svg(it.art) }));
 
   const WALLS = [
     { id: 'wall-sky', name: '하늘 방', price: 0, css: '#bfe3f5' },
     { id: 'wall-mint', name: '풀잎 방', price: 25, css: 'repeating-linear-gradient(90deg,#cdeccd 0 28px,#bfe5c2 28px 56px)' },
-    { id: 'wall-pink', name: '딸기 방', price: 25, css: 'radial-gradient(#fff 5px,transparent 6px) 0 0/46px 46px, #ffc9d3' },
+    { id: 'wall-pink', name: '딸기 방', price: 0, css: 'radial-gradient(#fff 5px,transparent 6px) 0 0/46px 46px, #ffc9d3' },
     { id: 'wall-night', name: '별밤 방', price: 40, css: 'radial-gradient(#ffe58a 2px,transparent 3px) 0 0/53px 61px, radial-gradient(#fff 1px,transparent 2px) 20px 30px/37px 43px, #4a4580' },
   ];
 
@@ -86,6 +94,13 @@
     { id: 'wall-magic', name: '마법 방', price: 45, css: 'radial-gradient(#fff 2px,transparent 3px) 0 0/41px 47px, linear-gradient(160deg,#c9a7ff,#ffb3cd 70%,#ffe3a8)' },
     { id: 'wall-cloud', name: '구름 방', price: 35, css: 'radial-gradient(ellipse 26px 15px,#fff 98%,transparent) 0 0/96px 62px, #cfeaff' },
   );
+
+  const FLOORS = [
+    { id: 'floor-wood', name: '나무 바닥', price: 0, css: 'repeating-linear-gradient(90deg, #e3a857 0 58px, #c98a4b 58px 62px)' },
+    { id: 'floor-check', name: '체크 바닥', price: 20, css: 'repeating-conic-gradient(#ffd0e0 0 25%, #fff 0 50%) 0 0 / 52px 52px' },
+    { id: 'floor-grass', name: '잔디 바닥', price: 25, css: 'radial-gradient(#fff 3px, #ffd94d 5px, transparent 6px) 0 0 / 66px 54px, #8fd05a' },
+    { id: 'floor-star', name: '별빛 카펫', price: 35, css: 'radial-gradient(#fff6a8 3px, transparent 4px) 0 0 / 40px 36px, #8a6fd0' },
+  ];
 
   const acorn = svg(e(50, 62, 30, 32, '#d8934a') + p('M50 94 V99') + p('M16 48 Q18 18 50 18 Q82 18 84 48 Z', '#8a5a2b') + p('M50 18 Q50 8 60 5') + e(38, 68, 5, 9, '#f2bd7a'));
 
@@ -111,5 +126,26 @@
     house: svg(p('M10 50 L50 14 L90 50Z', '#ff8fb4') + r(20, 48, 60, 46, '#fff1dc', 4) + p('M42 94 V70 Q50 60 58 70 V94Z', '#c98a4b') + r(27, 58, 11, 12, '#8fd6ff', 2) + r(63, 58, 11, 12, '#8fd6ff', 2) + p('M50 34 C40 26 44 20 50 26 C56 20 60 26 50 34Z', '#fff')),
   };
 
-  root.Art = { PLACES, acorn, trophy, FRIENDS, ITEMS, WALLS };
+  // 친구 옷 입히기. 친구 그림(100×100) 위에 겹치고, 친구마다 머리·눈·목 높이를 맞춘다.
+  const FIT = { byeol: { head: 6, eye: 49, neck: 68, gap: 10 }, mongsil: { head: 16, eye: 52, neck: 72, gap: 12 }, kong: { head: 10, eye: 55, neck: 78, gap: 11 }, duri: { head: 10, eye: 49, neck: 78, gap: 12 } };
+  const heart = (x, y, k, fill) => p(`M${x} ${y + k} C${x - 2 * k} ${y - k * 0.2} ${x - k} ${y - k * 1.3} ${x} ${y - k * 0.4} C${x + k} ${y - k * 1.3} ${x + 2 * k} ${y - k * 0.2} ${x} ${y + k}Z`, fill);
+  const WEAR = [
+    { id: 'wear-ribbon', name: '분홍 리본', price: 0, slot: 'head', draw: (t) => p(`M70 ${t.head + 10} L54 ${t.head} V${t.head + 20}Z M70 ${t.head + 10} L86 ${t.head} V${t.head + 20}Z`, '#ff6fae') + c(70, t.head + 10, 5, '#ffd94d') },
+    { id: 'wear-crown', name: '공주 왕관', price: 30, slot: 'head', draw: (t) => p(`M33 ${t.head + 14} L31 ${t.head - 6} L42 ${t.head + 4} L50 ${t.head - 9} L58 ${t.head + 4} L69 ${t.head - 6} L67 ${t.head + 14}Z`, '#ffd94d') + heart(50, t.head + 6, 4, '#ff6fae') },
+    { id: 'wear-flower', name: '꽃핀', price: 15, slot: 'head', draw: (t) => [0, 72, 144, 216, 288].map((a) => c(30 + 7 * Math.sin(a * Math.PI / 180), t.head + 10 - 7 * Math.cos(a * Math.PI / 180), 6, '#fff')).join('') + c(30, t.head + 10, 5, '#ffd94d') },
+    { id: 'wear-glasses', name: '하트 안경', price: 20, slot: 'face', draw: (t) => heart(50 - t.gap, t.eye, 8, 'rgba(255,111,174,.45)') + heart(50 + t.gap, t.eye, 8, 'rgba(255,111,174,.45)') + p(`M${50 - t.gap + 7} ${t.eye - 3} H${50 + t.gap - 7}`) },
+    { id: 'wear-pearl', name: '구슬 목걸이', price: 20, slot: 'neck', draw: (t) => [-18, -9, 0, 9, 18].map((dx) => c(50 + dx, t.neck + 6 - (dx * dx) / 45, 4.5, dx ? '#fff' : '#8fd6ff')).join('') },
+    { id: 'wear-skirt', name: '발레 치마', price: 35, slot: 'waist', draw: (t) => p(`M28 ${t.neck} H72 L90 ${t.neck + 18} Q80 ${t.neck + 26} 70 ${t.neck + 19} Q60 ${t.neck + 28} 50 ${t.neck + 20} Q40 ${t.neck + 28} 30 ${t.neck + 19} Q20 ${t.neck + 26} 10 ${t.neck + 18}Z`, '#ffb3d1') + heart(50, t.neck + 6, 4, '#fff') },
+    { id: 'wear-wings', name: '요정 날개', price: 45, slot: 'back', draw: () => p('M36 52 Q2 14 3 44 Q4 64 30 62 Q8 70 14 84 Q24 92 40 68Z', '#d6f1ff') + p('M64 52 Q98 14 97 44 Q96 64 70 62 Q92 70 86 84 Q76 92 60 68Z', '#d6f1ff') },
+  ];
+  // wear = { head: id, face: id, ... }
+  function dressed(friend, wear) {
+    const on = WEAR.filter((w) => wear && wear[w.slot] === w.id);
+    const layer = (list) => list.map((w) => w.draw(FIT[friend.id])).join('');
+    return friend.art
+      .replace(/(<svg[^>]*>)/, (open) => open + layer(on.filter((w) => w.slot === 'back')))
+      .replace('</svg>', `${layer(on.filter((w) => w.slot !== 'back'))}</svg>`);
+  }
+
+  root.Art = { WEAR, dressed, FLOORS, PLACES, acorn, trophy, FRIENDS, ITEMS, WALLS };
 })(this);

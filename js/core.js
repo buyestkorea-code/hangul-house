@@ -226,8 +226,8 @@
   const STARS_PER_GIFT = 5;
 
   function newState() {
-    return { acorns: 30, stars: 0, giftsOpened: 0, owned: ['bed'], placed: [{ id: 'bed', x: 25, y: 72 }], wall: 'wall-sky', learned: {}, lastVisit: '', progress: {}, openAll: false,
-      name: '', font: 'Jua', buddy: 'byeol', greeted: false, bag: { hint: 3, peek: 1, brush: 2, double: 1 }, doubleNext: false, daily: null, missed: {} };
+    return { acorns: 30, stars: 0, giftsOpened: 0, owned: ['bed'], placed: [{ id: 'bed', x: 25, y: 72 }], wall: 'wall-pink', learned: {}, lastVisit: '', progress: {}, openAll: false,
+      name: '', font: 'Jua', buddy: 'byeol', greeted: false, wear: {}, bag: { hint: 3, peek: 1, brush: 2, double: 1 }, doubleNext: false, daily: null, missed: {} };
   }
 
   function addReward(state, stars, key) {

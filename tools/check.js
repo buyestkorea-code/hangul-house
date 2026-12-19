@@ -22,18 +22,27 @@ const URL_ = 'http://127.0.0.1:4173/';
   }
   await icon.close();
 
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const page = await browser.newPage({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 }, hasTouch: true });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   const shot = (n) => shots && page.screenshot({ path: path.join(shots, `${n}.png`) });
   const button = (name) => page.getByRole('button', { name, exact: true });
-  const INSIDE = { '소리 놀이': '자유 놀이', '따라쓰기': '자유 놀이', '낱말 놀이': '자유 놀이', '집 꾸미기': '우리 집', '친구 콩콩': '우리 집' };
+  const INSIDE = { '소리 놀이': '자유 놀이', '따라쓰기': '자유 놀이', '낱말 놀이': '자유 놀이', };
   const HUB = ['내 이름 쓰기', '글자 여행 떠나기', '글씨·이름 바꾸기', '복습하기', '자유 놀이', '우리 집'];
   const found = (name) => button(name).count();
   const back = async (until) => { while (!(await found(until)) && (await found('뒤로'))) await button('뒤로').click(); };
   const click = async (name) => {
     if (name === '뒤로' && !(await found(name))) return; // 이미 마을
+    // 집 꾸미기는 이제 우리 집 화면 안에서 바로 한다
+    if (name === '집 꾸미기' || (name === '집으로 가기' && !(await found(name)))) {
+      if (!(await page.locator('.tray').count())) { await back('우리 집'); await button('우리 집').click(); }
+      return;
+    }
+    if (name.startsWith('친구 ')) {
+      if (!(await page.locator('.tray').count())) { await back('우리 집'); await button('우리 집').click(); }
+      await button('친구 바꾸기').click();
+    }
     const via = INSIDE[name];
     if (via && !(await found(name))) {
       await back(via);
