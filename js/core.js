@@ -230,6 +230,24 @@
       name: '', font: 'Jua', buddy: 'byeol', greeted: false, wear: {}, bag: { hint: 3, peek: 1, brush: 2, double: 1 }, doubleNext: false, daily: null, missed: {} };
   }
 
+  // 서버에서 받은 기록은 아는 항목만, 같은 모양일 때만 받는다.
+  function cleanState(raw) {
+    const out = newState();
+    if (!raw || typeof raw !== 'object') return out;
+    const kind = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
+    for (const key of Object.keys(out).concat(['walls', 'floors', 'savedAt'])) {
+      const v = raw[key];
+      if (v === undefined) continue;
+      const want = key === 'daily' ? 'object' : key === 'walls' || key === 'floors' ? 'object' : key === 'savedAt' ? 'number' : kind(out[key]);
+      if (kind(v) === want) out[key] = v;
+    }
+    if (!validName(out.name)) out.name = '';
+    out.owned = out.owned.filter((x) => typeof x === 'string');
+    out.placed = out.placed.filter((p) => p && typeof p.id === 'string' && Number.isFinite(p.x) && Number.isFinite(p.y))
+      .map((p) => ({ id: p.id, x: p.x, y: p.y, s: Number.isFinite(p.s) ? p.s : 1, flip: p.flip === true, room: typeof p.room === 'string' ? p.room : 'living' }));
+    return out;
+  }
+
   function addReward(state, stars, key) {
     if (state.doubleNext) {
       stars *= 2;
@@ -332,7 +350,7 @@
     CONSONANTS, VOWELS, WORDS, CHAPTERS, STAGES, STROKES, STARS_PER_GIFT, BATCHIM_SOUND,
     letter, josa, validName, HELPERS, useHelper, buyHelper, MISSION, today, tally, claimMission, miss, reviewed, reviewList, stagesDone, chapterOpen, stageOpen, completeStage,
     compose, decompose, strokesFor, resample, advance, sweep,
-    newState, addReward, giftsWaiting, openGift, buy, shuffle,
+    newState, cleanState, addReward, giftsWaiting, openGift, buy, shuffle,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Core = api;

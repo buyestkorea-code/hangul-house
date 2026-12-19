@@ -15,7 +15,8 @@
   // ---- 저장 ----
   let state = C.newState();
   try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) { /* 저장 못 쓰면 이번만 */ }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) { /* 사생활 보호 모드 */ } };
+  const keepLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch (_) { return false; /* 사생활 보호 모드 */ } };
+  const save = () => { state.savedAt = Date.now(); keepLocal(); window.Sync.push(state); };
 
   // ---- 소리 ----
   let voice = null;
@@ -1390,6 +1391,19 @@
     input.focus();
   }
 
+  function syncReport() {
+    const sync = window.Sync;
+    if (!sync.on()) return [el('p', { class: 'hint' }, '지금은 이 기기의 브라우저에만 저장돼요. 저장 주소로 들어오면 인터넷에도 저장돼요.')];
+    const time = sync.savedAt() ? new Date(sync.savedAt()).toLocaleString('ko-KR') : '아직 없어요';
+    const state_ = { on: '인터넷 저장 켜짐', offline: '연결이 안 돼요. 다시 연결되면 저장해요.', wrong: '저장 주소가 맞지 않아요.', waiting: '연결 중', off: '' }[sync.status()];
+    const note = el('p', { class: 'hint' }, `${state_} · 마지막 저장 ${time}`);
+    return [note,
+      button('tiny', '저장 주소 복사', async () => {
+        try { await navigator.clipboard.writeText(sync.link()); note.textContent = '복사했어요. 다른 휴대폰에서 이 주소로 들어오면 이어져요.'; }
+        catch (_) { window.prompt('이 주소를 복사하세요', sync.link()); }
+      })];
+  }
+
   function report() {
     const keys = Object.keys(state.learned);
     const written = keys.filter((k) => k.startsWith('쓰기 ')).map((k) => k.slice(3));
@@ -1408,7 +1422,8 @@
         el('h2', null, '소리'),
         el('p', null, !synth ? '이 브라우저는 말소리를 지원하지 않아요.' : voice ? `한국어 음성: ${voice.name}` : '한국어 음성을 찾지 못했어요. 기기 설정에서 한국어 음성을 설치해 주세요.'),
         button('tiny', '소리 시험', () => say('안녕! 소리가 잘 들리나요?')),
-        el('p', { class: 'hint' }, '기록은 이 기기의 브라우저에만 저장돼요.'),
+        el('h2', null, '저장'),
+        ...syncReport(),
         button('big danger', '처음부터 다시 시작', () => {
           if (!window.confirm('별, 도토리, 집 꾸미기 기록을 모두 지울까요?')) return;
           state = Object.assign(C.newState(), { name: state.name, font: state.font });
@@ -1432,12 +1447,49 @@
     }))}`);
   }
 
+  function warning() {
+    const sync = window.Sync.status();
+    const text = sync === 'wrong' ? '저장 주소가 맞지 않아요. 받은 주소로 다시 들어와 주세요.'
+      : sync === 'offline' ? '지금은 인터넷 저장에 연결하지 못했어요.'
+        : !window.Sync.on() && !keepLocal() ? '이 브라우저는 기록을 남기지 못해요. 사파리나 크롬에서 열어 주세요.'
+          : !window.Sync.on() && /KAKAOTALK|Instagram|NAVER/i.test(navigator.userAgent) ? '앱 안 브라우저예요. 사파리나 크롬에서 열어야 기록이 이어져요.' : '';
+    return text ? el('p', { class: 'warn' }, text) : null;
+  }
+
+  // 인터넷에 있는 기록을 이 기기로 가져온다
+  function adopt(remote) {
+    state = C.cleanState(remote);
+    keepLocal();
+    applyName();
+    applyFont();
+  }
+
+  async function boot() {
+    if (window.Sync.on()) {
+      app.replaceChildren(el('div', { class: 'start-screen' }, el('p', null, '기록을 불러오는 중이에요…')));
+      const remote = await window.Sync.pull(state);
+      if (remote) adopt(remote);
+      else if (state.name) { window.Sync.push(state); window.Sync.flush(); }
+    }
+    start();
+  }
+
+  // 다른 기기에서 더 새로 놀았으면 그 기록으로 바꾼다
+  window.Sync.newer((remote) => { adopt(remote); home(); });
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden) { window.Sync.flush(true); return; }
+    const remote = await window.Sync.pull(state);
+    if (remote) { adopt(remote); home(); }
+  });
+  window.addEventListener('pagehide', () => window.Sync.flush(true));
+
   function start(message) {
     const input = state.name ? null : el('input', { class: 'field', maxlength: '5', 'aria-label': '아이 이름', placeholder: '아이 이름' });
     app.replaceChildren(el('div', { class: 'start-screen' },
       el('div', { class: 'troupe' }, FRIENDS.slice(0, 3).map((p) => el('div', { class: 'hero', html: p.art }))),
       el('h1', null, appTitle()),
       el('p', null, message || (input ? '아이 이름을 적어 주세요' : '글자를 배우고 집을 꾸며요')),
+      warning(),
       input,
       button('big', '시작하기', () => {
         if (input) {
@@ -1460,7 +1512,7 @@
   applyFont();
   loadMyFont();
   loadStickers();
-  start();
+  boot();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 })();

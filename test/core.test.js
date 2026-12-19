@@ -175,3 +175,36 @@ test('챕터마다 새로 배우는 자음과 받침은 낱말에 한 번 이상
     for (const x of ch.batchim || '') assert.ok(parts.some((d) => d.jong === x), `${ch.name} 받침 ${x}`);
   }
 });
+
+test('서버에서 받은 기록은 모양이 맞는 것만 받는다', () => {
+  const clean = C.cleanState({ name: '<img>', acorns: 'x', stars: 7, placed: [{ id: 'bed', x: 1, y: 2 }, { id: 3 }, null], walls: { living: 'wall-sky' }, savedAt: 5, extra: 1 });
+  assert.strictEqual(clean.name, '');
+  assert.strictEqual(clean.acorns, 30);
+  assert.strictEqual(clean.stars, 7);
+  assert.strictEqual(clean.placed.length, 1);
+  assert.strictEqual(clean.walls.living, 'wall-sky');
+  assert.strictEqual(clean.savedAt, 5);
+  assert.strictEqual(clean.extra, undefined);
+});
+
+test('저장 서버: 코드가 맞아야 읽고 쓰고, 옛 기록은 새 기록을 덮지 못한다', async () => {
+  const worker = (await import('../worker/index.mjs')).default;
+  const kv = new Map();
+  const env = {
+    FAMILY_HASH: require('node:crypto').createHash('sha256').update('abcd-efgh-jkmn').digest('hex'),
+    SAVE: { get: async (k, type) => (kv.has(k) ? (type === 'json' ? JSON.parse(kv.get(k)) : kv.get(k)) : null), put: async (k, v) => { kv.set(k, v); } },
+  };
+  const call = async (method, code, body) => {
+    const res = await worker.fetch(new Request('https://x.test/save', { method, body, headers: { 'x-family': code } }), env);
+    return { status: res.status, data: await res.json() };
+  };
+  assert.strictEqual((await call('GET', 'wrong-code-0000')).status, 401);
+  assert.strictEqual((await call('GET', 'abcd-efgh-jkmn')).data.state, null);
+  assert.strictEqual((await call('PUT', 'abcd-efgh-jkmn', '{"savedAt":10,"stars":1}')).status, 200);
+  assert.strictEqual((await call('PUT', 'abcd-efgh-jkmn', '{"savedAt":5,"stars":0}')).status, 409);
+  assert.strictEqual((await call('GET', 'abcd-efgh-jkmn')).data.state.stars, 1);
+  assert.strictEqual((await call('PUT', 'abcd-efgh-jkmn', '[1]')).status, 400);
+  assert.strictEqual((await call('PUT', 'abcd-efgh-jkmn', `{"savedAt":11,"x":"${'a'.repeat(50000)}"}`)).status, 413);
+  await call('PUT', 'abcd-efgh-jkmn', '{"savedAt":12,"stars":2}');
+  assert.ok([...kv.keys()].some((k) => k.startsWith('backup:')));
+});
