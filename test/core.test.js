@@ -116,3 +116,54 @@ test('받침 글자 조합, 조사, 글자 이름', () => {
   assert.deepStrictEqual(C.letter('ㄲ'), { name: '쌍기역', sound: '끄' });
   for (const ch of C.CHAPTERS) for (const b of ch.batchim || '') assert.ok(C.BATCHIM_SOUND[b], b);
 });
+
+test('어떤 이름 글자도 따라 쓸 수 있다 (한글 음절 전부)', () => {
+  for (let code = 0xac00; code <= 0xd7a3; code++) {
+    const ch = String.fromCharCode(code);
+    const s = C.strokesFor(ch);
+    assert.ok(s && s.length, ch);
+    for (const [x, y] of s.flat()) assert.ok(x >= -3 && x <= 103 && y >= -3 && y <= 103, `${ch} ${x},${y}`);
+  }
+});
+
+test('이름은 한글 1~5글자', () => {
+  assert.ok(C.validName('김하늘'));
+  for (const bad of ['', 'kim', '김 하늘', 'ㄱㅎㄴ', '가나다라마바']) assert.ok(!C.validName(bad), bad);
+});
+
+test('도움 아이템은 있어야 쓰고 도토리가 있어야 산다', () => {
+  const s = C.newState();
+  assert.ok(C.useHelper(s, 'double') && !C.useHelper(s, 'double'));
+  assert.ok(C.buyHelper(s, 'double'));
+  assert.strictEqual(s.acorns, 0);
+  assert.ok(!C.buyHelper(s, 'hint'));
+});
+
+test('별 두 배는 한 번만', () => {
+  const s = C.newState();
+  s.doubleNext = true;
+  assert.strictEqual(C.addReward(s, 2), 4);
+  assert.strictEqual(C.addReward(s, 2), 2);
+});
+
+test('오늘의 할 일은 하루에 한 번 선물', () => {
+  const s = C.newState();
+  for (const [kind, , n] of C.MISSION) for (let i = 0; i < n; i++) {
+    assert.ok(!C.claimMission(s, 'd1'));
+    C.tally(s, kind, 'd1');
+  }
+  assert.ok(C.claimMission(s, 'd1'));
+  assert.ok(!C.claimMission(s, 'd1'));
+  C.tally(s, 'word', 'd2');
+  assert.strictEqual(s.daily.word, 1);
+});
+
+test('틀린 것은 복습에 모이고 맞히면 빠진다', () => {
+  const s = C.newState();
+  C.miss(s, '나비');
+  C.miss(s, '곰');
+  C.miss(s, '곰');
+  assert.deepStrictEqual(C.reviewList(s), ['곰', '나비']);
+  C.reviewed(s, '나비');
+  assert.deepStrictEqual(C.reviewList(s), ['곰']);
+});

@@ -136,6 +136,11 @@
     'ㅚ': [L(36, 42, 36, 70), L(6, 70, 66, 70), L(80, 10, 80, 90)],
     'ㅝ': [L(6, 52, 58, 52), L(30, 52, 30, 86), L(52, 70, 76, 70), L(76, 10, 76, 90)],
     'ㅟ': [L(6, 54, 66, 54), L(36, 54, 36, 86), L(80, 10, 80, 90)],
+    'ㅒ': [L(28, 10, 28, 90), L(28, 36, 62, 36), L(28, 64, 62, 64), L(66, 10, 66, 90)],
+    'ㅖ': [L(16, 36, 40, 36), L(16, 64, 40, 64), L(40, 10, 40, 90), L(68, 10, 68, 90)],
+    'ㅙ': [L(26, 42, 26, 70), L(4, 70, 48, 70), L(62, 10, 62, 90), L(62, 50, 78, 50), L(90, 10, 90, 90)],
+    'ㅞ': [L(4, 52, 44, 52), L(24, 52, 24, 86), L(40, 70, 60, 70), L(60, 10, 60, 90), L(86, 10, 86, 90)],
+    'ㅢ': [L(6, 66, 66, 66), L(80, 10, 80, 90)],
   });
 
   const fit = (strokes, x, y, w, h) =>
@@ -143,10 +148,15 @@
   for (const [double, single] of [['ㄲ', 'ㄱ'], ['ㄸ', 'ㄷ'], ['ㅃ', 'ㅂ'], ['ㅆ', 'ㅅ'], ['ㅉ', 'ㅈ']]) {
     STROKES[double] = fit(STROKES[single], -2, 0, 56, 100).concat(fit(STROKES[single], 46, 0, 56, 100));
   }
+  // 겹받침은 두 자음을 나란히
+  for (const pair of ['ㄳㄱㅅ', 'ㄵㄴㅈ', 'ㄶㄴㅎ', 'ㄺㄹㄱ', 'ㄻㄹㅁ', 'ㄼㄹㅂ', 'ㄽㄹㅅ', 'ㄾㄹㅌ', 'ㄿㄹㅍ', 'ㅀㄹㅎ', 'ㅄㅂㅅ']) {
+    const [both, a, b] = pair;
+    STROKES[both] = fit(STROKES[a], -2, 0, 56, 100).concat(fit(STROKES[b], 46, 0, 56, 100));
+  }
 
   const SIDE_VOWELS = 'ㅏㅑㅓㅕㅣ';
-  const WIDE_SIDE_VOWELS = 'ㅐㅔ';
-  const MIXED_VOWELS = 'ㅘㅚㅝㅟ';
+  const WIDE_SIDE_VOWELS = 'ㅐㅔㅒㅖ';
+  const MIXED_VOWELS = 'ㅘㅙㅚㅝㅞㅟㅢ';
 
   // 글자의 획: 세로 모음은 좌우, 가로 모음은 위아래, 받침이 있으면 전체를 위로 올리고 아래에 쓴다.
   function strokesFor(ch) {
@@ -216,14 +226,73 @@
   const STARS_PER_GIFT = 5;
 
   function newState() {
-    return { acorns: 30, stars: 0, giftsOpened: 0, owned: ['bed'], placed: [{ id: 'bed', x: 25, y: 72 }], wall: 'wall-sky', learned: {}, lastVisit: '', progress: {}, openAll: false };
+    return { acorns: 30, stars: 0, giftsOpened: 0, owned: ['bed'], placed: [{ id: 'bed', x: 25, y: 72 }], wall: 'wall-sky', learned: {}, lastVisit: '', progress: {}, openAll: false,
+      name: '', font: 'Jua', bag: { hint: 3, peek: 1, brush: 2, double: 1 }, doubleNext: false, daily: null, missed: {} };
   }
 
   function addReward(state, stars, key) {
+    if (state.doubleNext) {
+      stars *= 2;
+      state.doubleNext = false;
+    }
     state.stars += stars;
     state.acorns += stars * 5;
     if (key) state.learned[key] = (state.learned[key] || 0) + 1;
+    return stars;
   }
+
+  // ---- 이름 ----
+  const validName = (name) => /^[가-힣]{1,5}$/.test(name);
+
+  // ---- 도움 아이템: 도토리로 사고 놀이 중에 쓴다 ----
+  const HELPERS = [
+    { id: 'hint', name: '힌트 전구', price: 10, icon: '💡', info: '정답이 반짝여요' },
+    { id: 'brush', name: '요술 붓', price: 10, icon: '🖌️', info: '어려운 획 하나를 대신 써 줘요' },
+    { id: 'peek', name: '돋보기', price: 15, icon: '🔍', info: '짝 맞추기 카드를 잠깐 보여 줘요' },
+    { id: 'double', name: '별 두 배 물약', price: 30, icon: '🧪', info: '다음 별을 두 배로 받아요' },
+  ];
+  function useHelper(state, id) {
+    if (!(state.bag[id] > 0)) return false;
+    state.bag[id]--;
+    return true;
+  }
+  function buyHelper(state, id) {
+    const item = HELPERS.find((h) => h.id === id);
+    if (!item || state.acorns < item.price) return false;
+    state.acorns -= item.price;
+    state.bag[id] = (state.bag[id] || 0) + 1;
+    return true;
+  }
+
+  // ---- 오늘의 할 일 ----
+  const MISSION = [['trace', '따라쓰기', 3], ['word', '낱말 놀이', 3], ['build', '글자 만들기', 2]];
+  function today(state, date) {
+    if (!state.daily || state.daily.date !== date) state.daily = { date, trace: 0, word: 0, build: 0, claimed: false };
+    return state.daily;
+  }
+  function tally(state, kind, date) {
+    today(state, date)[kind]++;
+  }
+  // 다 했고 아직 안 받았으면 선물을 주고 true
+  function claimMission(state, date) {
+    const d = today(state, date);
+    if (d.claimed || MISSION.some(([k, , n]) => d[k] < n)) return false;
+    d.claimed = true;
+    state.acorns += 20;
+    state.bag.hint = (state.bag.hint || 0) + 2;
+    state.bag.brush = (state.bag.brush || 0) + 1;
+    return true;
+  }
+
+  // ---- 복습: 틀렸던 것을 모았다가 한 번에 맞히면 지운다 ----
+  function miss(state, key) {
+    state.missed[key] = Math.min(3, (state.missed[key] || 0) + 1);
+  }
+  function reviewed(state, key) {
+    if (!state.missed[key]) return;
+    if (--state.missed[key] <= 0) delete state.missed[key];
+  }
+  const reviewList = (state) => Object.keys(state.missed).sort((a, b) => state.missed[b] - state.missed[a]).slice(0, 5);
 
   function giftsWaiting(state) {
     return Math.floor(state.stars / STARS_PER_GIFT) - state.giftsOpened;
@@ -261,7 +330,7 @@
 
   const api = {
     CONSONANTS, VOWELS, WORDS, CHAPTERS, STAGES, STROKES, STARS_PER_GIFT, BATCHIM_SOUND,
-    letter, josa, stagesDone, chapterOpen, stageOpen, completeStage,
+    letter, josa, validName, HELPERS, useHelper, buyHelper, MISSION, today, tally, claimMission, miss, reviewed, reviewList, stagesDone, chapterOpen, stageOpen, completeStage,
     compose, decompose, strokesFor, resample, advance, sweep,
     newState, addReward, giftsWaiting, openGift, buy, shuffle,
   };

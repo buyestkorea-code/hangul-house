@@ -1,6 +1,6 @@
 {
-  "name": "뚝딱 글자집",
-  "short_name": "글자집",
+  "name": "한글놀이",
+  "short_name": "한글놀이",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

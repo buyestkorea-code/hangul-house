@@ -71,6 +71,27 @@ main { display: flex; flex-direction: column; gap: 16px; align-items: stretch; }
 .tiles.tiles.pick { grid-template-columns: repeat(3, 88px); justify-content: center; }
 .memory.three { grid-template-columns: repeat(3, 1fr); }
 
+.plate { position: absolute; left: 50%; top: 4%; translate: -50% 0; z-index: 140; pointer-events: none; font-family: var(--display); font-size: clamp(1rem, 4.5vw, 1.5rem); background: var(--paper); border: 3px solid var(--ink); border-radius: 12px; padding: 2px 14px; white-space: nowrap; }
+.mission { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; background: var(--paper); border: 3px solid var(--ink); border-radius: 20px; padding: 10px; }
+.mission strong { width: 100%; text-align: center; font-family: var(--display); font-weight: 400; }
+.mission span { border-radius: 12px; background: #eee9f5; padding: 2px 10px; }
+.mission span.ok { background: #b8eeb0; }
+.adventure.myname { background: #ffc9d3; }
+.adventure.review { background: var(--sky); }
+.helper { align-self: center; font-size: 1.1rem; padding: 8px 16px; background: #e3d5fa; }
+.glow { outline: 6px solid #ff9f43; outline-offset: 3px; animation: hop .8s 3; }
+.demo { fill: none; stroke: #6a4c93; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .75; pointer-events: none; }
+.namebox { align-self: center; max-width: 100%; font-family: var(--display); font-size: clamp(3rem, 17vw, 6rem); background: var(--paper); border: 4px solid var(--ink); border-radius: 30px; box-shadow: 0 6px 0 var(--ink); padding: 6px 28px; text-align: center; white-space: nowrap; }
+.slots { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.slots b, .slots button { width: 64px; height: 72px; font-size: 2.4rem; font-weight: 400; font-family: var(--display); display: grid; place-items: center; padding: 0; }
+.slots b { border: 4px dashed var(--ink); border-radius: 16px; background: var(--paper); }
+.field { align-self: center; width: min(300px, 100%); font-size: 1.8rem; text-align: center; font-family: var(--display); color: var(--ink); border: 4px solid var(--ink); border-radius: 18px; padding: 10px; user-select: text; -webkit-user-select: text; }
+.fonts { display: flex; flex-direction: column; gap: 12px; }
+.fonts button { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px; }
+.fonts button[aria-pressed='true'] { background: #d9f4d2; }
+.fonts b { font-size: 2.2rem; font-weight: 400; }
+.file { align-self: center; max-width: 100%; background: var(--paper); border-radius: 12px; padding: 8px; }
+
 .tiny { align-self: center; font-size: .95rem; padding: 6px 14px; margin-top: 6px; box-shadow: none; }
 .big { align-self: center; font-size: 1.5rem; padding: 14px 34px; background: var(--sun); }
 .danger { background: #ffd9d2; font-size: 1.1rem; }

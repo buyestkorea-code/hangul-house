@@ -31,10 +31,19 @@ const URL_ = 'http://127.0.0.1:4173/';
   const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('geuljajip-v1')));
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   const result = {};
+  const seen = new Set();
+  const once = async (n) => { if (!seen.has(n)) { seen.add(n); await shot(n); } };
 
+  // 오늘의 할 일 선물 창은 뜨면 바로 닫는다
+  await page.addLocatorHandler(page.getByRole('button', { name: '받았어요' }), (b) => b.click());
   await page.goto(URL_);
   await shot('1-start');
+  await page.getByRole('textbox', { name: '아이 이름' }).fill('kim');
   await click('시작하기');
+  result.badNameRejected = (await page.getByRole('textbox', { name: '아이 이름' }).count()) === 1;
+  await page.getByRole('textbox', { name: '아이 이름' }).fill('김하원');
+  await click('시작하기');
+  result.title = await page.title();
   await shot('2-home');
   result.overflowHome = await overflow();
 
@@ -180,8 +189,6 @@ const URL_ = 'http://127.0.0.1:4173/';
   const tick = () => page.clock.runFor(6000);
   const press = (sel) => page.locator(sel).click({ force: true });
   const has = async (sel) => (await page.locator(sel).count()) > 0;
-  const seen = new Set();
-  const once = async (n) => { if (!seen.has(n)) { seen.add(n); await shot(n); } };
   const closeModals = async () => {
     await openGifts();
     for (const n of ['다음 여행', '지도 보기']) {
@@ -255,6 +262,105 @@ const URL_ = 'http://127.0.0.1:4173/';
   await click('뒤로');
   await shot('17-home-trophies');
   await page.clock.resume();
+
+  // 이름 쓰기, 아이템, 글씨 모양, 복습
+  const goHome = async () => {
+    await page.reload();
+    await click('시작하기');
+  };
+  const gifts = async () => {
+    for (let i = 0; i < 10 && await page.getByRole('button', { name: '선물 열기' }).count(); i++) {
+      await openGifts();
+      await page.waitForTimeout(100);
+    }
+  };
+  await goHome();
+  await shot('20-home-name');
+  await click('내 이름 쓰기');
+  await shot('21-name-menu');
+  await click('이름 따라쓰기');
+  for (const [i, ch] of [...'김하원'].entries()) {
+    await once('22-name-trace');
+    if (i === 2) await shot('23-name-trace-won');
+    await traceChar(ch);
+    await page.waitForTimeout(1300);
+  }
+  await page.waitForTimeout(1500);
+  await gifts();
+  result.nameWritten = (await state()).learned['쓰기 김하원'] === 1;
+  await shot('24-name-card');
+  await click('좋아요');
+  await click('이름 순서 맞추기');
+  await shot('25-name-order');
+  for (const ch of '김하원') await click(`${ch} 글자`);
+  await page.waitForTimeout(2500);
+  await gifts();
+  await click('좋아요');
+
+  await goHome();
+  const bagCount = async (id) => (await state()).bag[id];
+  await click('낱말 놀이');
+  await click('듣고 그림 찾기');
+  let before2 = await bagCount('hint');
+  await click('힌트 전구');
+  result.hintUsed = before2 - (await bagCount('hint')) === 1 && (await page.locator('.glow').count()) === 1;
+  await shot('26-hint');
+  const answerWord = (await page.locator('.ask').textContent()).replace('🔊 ', '');
+  const wrongName = await page.locator('.choice').evaluateAll((list, a) => list.map((b) => b.getAttribute('aria-label')).find((n) => n !== a), answerWord);
+  await click(wrongName);
+  result.missRecorded = (await state()).missed[answerWord] === 1;
+  await goHome();
+  await shot('27-home-review');
+  await click('복습하기');
+  await click(answerWord);
+  await page.waitForTimeout(2500);
+  await gifts();
+  result.reviewCleared = !(answerWord in (await state()).missed);
+
+  await goHome();
+  await click('따라쓰기');
+  await click('미음');
+  await click('시범 보기');
+  await page.waitForTimeout(700);
+  result.demoShown = (await page.locator('.demo').getAttribute('d')).length > 0;
+  before2 = await bagCount('brush');
+  await click('요술 붓');
+  result.brushUsed = before2 - (await bagCount('brush')) === 1 && (await page.locator('.num').textContent()) === '2';
+
+  await goHome();
+  await click('낱말 놀이');
+  await click('짝 맞추기');
+  before2 = await bagCount('peek');
+  if (before2 > 0) {
+    await click('돋보기');
+    result.peekOpened = await page.locator('.flip.open').count();
+    await page.waitForTimeout(3000);
+    result.peekClosed = await page.locator('.flip.open').count();
+  }
+
+  await goHome();
+  await click('집 꾸미기');
+  await click('아이템');
+  before2 = await bagCount('hint');
+  await click('힌트 전구 사기');
+  result.helperBought = (await bagCount('hint')) - before2 === 1;
+  await click('물약 마시기');
+  result.doubleOn = (await state()).doubleNext;
+  await shot('28-bag');
+  await click('집으로 가기');
+
+  await click('글씨·이름 바꾸기');
+  await click('손글씨');
+  result.font = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--display').split(',')[0]);
+  await shot('29-fonts');
+  await page.getByLabel('내 글꼴 파일').setInputFiles('C:/Windows/Fonts/malgun.ttf');
+  await page.getByRole('button', { name: '내 글꼴', exact: true }).waitFor();
+  await goHome();
+  await click('글씨·이름 바꾸기');
+  result.myFontKept = (await state()).font === 'MyFont' && (await page.getByRole('button', { name: '내 글꼴', exact: true }).count()) === 1;
+  await click('동글 글씨');
+  result.missionClaimed = (await state()).daily.claimed;
+  await goHome();
 
   result.stars = (await state()).stars;
   result.gifts = (await state()).giftsOpened;
