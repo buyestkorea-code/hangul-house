@@ -57,6 +57,12 @@
     const remote = got.data.state;
     // 이 기기가 처음 연결되는 것이면 서버 기록이 먼저다. 빈 기기가 기록을 덮지 않게 한다.
     const take = remote && (!info.synced || remote.savedAt > (local.savedAt || 0));
+    // 서버 기록을 쓰기로 했으면, 연결 전에 모아 둔 이 기기의 기록은 버린다
+    if (take) {
+      pending = null;
+      clearTimeout(timer);
+      timer = null;
+    }
     done();
     return take ? remote : null;
   }

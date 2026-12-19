@@ -1441,7 +1441,7 @@
     document.querySelector('meta[name="apple-mobile-web-app-title"]').setAttribute('content', appTitle());
     const abs = (path) => new URL(path, location.href).href;
     document.getElementById('manifest').setAttribute('href', `data:application/manifest+json,${encodeURIComponent(JSON.stringify({
-      name: appTitle(), short_name: appTitle(), start_url: abs('./'), scope: abs('./'), display: 'standalone', lang: 'ko',
+      name: appTitle(), short_name: appTitle(), start_url: window.Sync.link() || abs('./'), scope: abs('./'), display: 'standalone', lang: 'ko',
       background_color: '#ffb8d2', theme_color: '#ffb8d2',
       icons: [192, 512].map((n) => ({ src: abs(`icons/icon-${n}.png`), sizes: `${n}x${n}`, type: 'image/png' })),
     }))}`);
