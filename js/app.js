@@ -332,10 +332,14 @@
     const write = () => series(letters,
       (ch, n, done) => traceGame({ ch, title: `이름 쓰기 ${n}`, back: nameMenu, done }),
       () => reward(3, `쓰기 ${state.name}`, () => { nameMenu(); nameCard(() => {}); }));
+    const writeMine = () => series(letters,
+      (ch, n, done) => fontWrite({ ch, title: `내 글씨 ${n}`, back: nameMenu, done }),
+      () => reward(3, `쓰기 ${state.name}`, () => { nameMenu(); nameCard(() => {}); }));
     screen('내 이름', home,
       button('namebox', '이름 듣기', () => say(state.name), state.name),
       el('div', { class: 'stack' },
         button('menu wide', '이름 따라쓰기', write, [el('b', null, '✏️'), el('span', null, '이름 따라쓰기')]),
+        button('menu wide', '내 글씨로 이름 쓰기', writeMine, [el('b', null, '🖍️'), el('span', null, '내 글씨로 이름 쓰기')]),
         letters.length > 1 ? button('menu wide', '이름 순서 맞추기', nameOrder, [el('b', null, '🧩'), el('span', null, '이름 순서 맞추기')]) : null));
   }
 
@@ -360,6 +364,115 @@
         return b;
       })));
     say(`${state.name}. 순서대로 눌러 봐.`);
+  }
+
+  // ---- 고른 글씨 모양 위에 직접 쓰기 ----
+  // 옅은 글자를 깔고 자유롭게 긋는다. 글자를 충분히 덮고 밖으로 많이 벗어나지 않으면 통과.
+  const SIZE = 600;
+  const BRUSH = 46;
+  function glyphCanvas(ch, color, spread) {
+    const canvas = el('canvas', { width: SIZE, height: SIZE });
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    const font = (px) => `${px}px '${state.font}', 'Jua', 'Malgun Gothic', sans-serif`;
+    g.font = font(400);
+    const m = g.measureText(ch);
+    const w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+    const h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    const scale = 440 / Math.max(w, h, 1); // 글꼴마다 크기가 달라서 칸에 맞춘다
+    g.font = font(400 * scale);
+    const x = (SIZE - w * scale) / 2 + m.actualBoundingBoxLeft * scale;
+    const y = (SIZE - h * scale) / 2 + m.actualBoundingBoxAscent * scale;
+    g.fillStyle = color;
+    g.fillText(ch, x, y);
+    if (spread) {
+      g.strokeStyle = color;
+      g.lineWidth = spread;
+      g.lineJoin = 'round';
+      g.strokeText(ch, x, y);
+    }
+    return canvas;
+  }
+  // [글자를 덮은 비율, 밖으로 나간 비율, 가장 덜 칠한 부분의 비율]
+  // 전체 비율만 보면 받침 하나를 통째로 빼도 통과하므로 칸을 나눠 따로 본다.
+  function judge(ink, core, around) {
+    const data = (c) => c.getContext('2d').getImageData(0, 0, SIZE, SIZE).data;
+    const [a, b, c] = [data(ink), data(core), data(around)];
+    let inside = 0;
+    let covered = 0;
+    let drawn = 0;
+    let outside = 0;
+    const parts = new Map();
+    for (let y = 0; y < SIZE; y += 6) {
+      for (let x = 0; x < SIZE; x += 6) {
+        const i = (y * SIZE + x) * 4 + 3;
+        if (b[i] > 128) {
+          const key = `${Math.floor(x / 75)},${Math.floor(y / 75)}`;
+          const part = parts.get(key) || [0, 0];
+          parts.set(key, part);
+          inside++;
+          part[0]++;
+          if (a[i] > 128) { covered++; part[1]++; }
+        }
+        if (a[i] > 128) { drawn++; if (c[i] <= 128) outside++; }
+      }
+    }
+    const weakest = Math.min(1, ...[...parts.values()].filter(([all]) => all >= 16).map(([all, done]) => done / all));
+    return [inside ? covered / inside : 0, drawn ? outside / drawn : 0, weakest];
+  }
+
+  async function fontWrite({ ch, title, back, done }) {
+    const opened = ++screenId;
+    try { await document.fonts.load(`400px '${state.font}'`, ch); } catch (_) { /* 기본 글씨로 */ }
+    if (opened !== screenId) return;
+    const guide = glyphCanvas(ch, '#ddd3ee');
+    const core = glyphCanvas(ch, '#000');
+    const around = glyphCanvas(ch, '#000', 80);
+    const ink = el('canvas', { width: SIZE, height: SIZE, class: 'ink-layer', 'aria-label': `${ch} 쓰기 칸`, role: 'img' });
+    const g = ink.getContext('2d', { willReadFrequently: true });
+    Object.assign(g, { strokeStyle: '#e8503a', fillStyle: '#e8503a', lineWidth: BRUSH, lineCap: 'round', lineJoin: 'round' });
+    guide.className = 'guide-layer';
+    let pen = null;
+    let last = null;
+    let solved = false;
+    const at = (ev) => {
+      const r = ink.getBoundingClientRect();
+      return [((ev.clientX - r.left) / r.width) * SIZE, ((ev.clientY - r.top) / r.height) * SIZE];
+    };
+    const line = (from, to) => { g.beginPath(); g.moveTo(...from); g.lineTo(to[0] + 0.01, to[1]); g.stroke(); };
+    const clear = () => g.clearRect(0, 0, SIZE, SIZE);
+    ink.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      if (pen !== null || solved) return;
+      pen = ev.pointerId;
+      ink.setPointerCapture(ev.pointerId);
+      last = at(ev);
+      line(last, last);
+    });
+    ink.addEventListener('pointermove', (ev) => {
+      if (ev.pointerId !== pen) return;
+      const to = at(ev);
+      line(last, to);
+      last = to;
+    });
+    ['pointerup', 'pointercancel'].forEach((type) => ink.addEventListener(type, (ev) => {
+      if (ev.pointerId !== pen) return;
+      pen = null;
+      const [covered, outside, weakest] = judge(ink, core, around);
+      if (outside > 0.45) { soft(); say('글자 밖으로 많이 나갔어. 다시 써 보자.'); clear(); return; }
+      if (covered >= 0.7 && weakest >= 0.3) {
+        solved = true;
+        solvedOne('trace');
+        say(ch);
+        later(done, 900);
+      }
+    }));
+    screen(title, back,
+      el('div', { class: 'ask-row' },
+        button('ask', '소리 듣기', () => say(ch), `🔊 ${ch}`),
+        button('ask plain', '지우기', clear, '지우기')),
+      el('div', { class: 'paper canvas-paper' }, guide, ink),
+      el('p', { class: 'hint' }, '옅은 글자를 따라 색칠하듯 써요'));
+    say(ch);
   }
 
   // ---- 글씨 모양과 이름 ----
@@ -948,7 +1061,7 @@
   }
 
   // ---- 시작: 첫 터치가 있어야 소리가 난다 ----
-  const appTitle = () => (state.name ? `${state.name} 한글놀이` : '한글놀이');
+  const appTitle = () => `${state.name || ''}한글놀이`;
 
   // 홈 화면에 추가할 때도 아이 이름이 붙게 한다. 이름은 기기 밖으로 나가지 않는다.
   function applyName() {
