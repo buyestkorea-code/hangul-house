@@ -20,7 +20,11 @@
   // ---- 소리 ----
   let voice = null;
   const synth = window.speechSynthesis;
-  const pickVoice = () => { voice = synth.getVoices().find((v) => v.lang.replace('_', '-').startsWith('ko')) || null; };
+  // 읽어 주는 말에 아이 이름이 들어가므로, 기기 안에서 만드는 목소리를 먼저 고른다.
+  const pickVoice = () => {
+    const korean = synth.getVoices().filter((v) => v.lang.replace('_', '-').startsWith('ko'));
+    voice = korean.find((v) => v.localService) || korean[0] || null;
+  };
   if (synth) { pickVoice(); synth.onvoiceschanged = pickVoice; }
   function say(text) {
     if (!synth) return;
@@ -223,7 +227,11 @@
   }
   const saveStickers = () => fontStore('readwrite', (s) => s.put(stickers, 'stickers'));
   async function loadStickers() {
-    try { stickers = (await fontStore('readonly', (s) => s.get('stickers'))) || []; } catch (_) { stickers = []; }
+    try {
+      const list = (await fontStore('readonly', (s) => s.get('stickers'))) || [];
+      // 화면에 그대로 넣는 값이라 우리가 저장한 모양만 받는다.
+      stickers = list.filter((x) => /^my-[\d-]+$/.test(x.id) && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(x.url));
+    } catch (_) { stickers = []; }
   }
   // 큰 사진은 줄여서 저장한다. 투명한 배경은 그대로 남는다.
   async function shrink(file) {
@@ -1124,7 +1132,7 @@
   // ---- 시작: 첫 터치가 있어야 소리가 난다 ----
   const appTitle = () => `${state.name || ''}한글놀이`;
 
-  // 홈 화면에 추가할 때도 아이 이름이 붙게 한다. 이름은 기기 밖으로 나가지 않는다.
+  // 홈 화면에 추가할 때도 아이 이름이 붙게 한다. 이름은 이 기기에만 저장한다.
   function applyName() {
     document.title = appTitle();
     document.querySelector('meta[name="apple-mobile-web-app-title"]').setAttribute('content', appTitle());
