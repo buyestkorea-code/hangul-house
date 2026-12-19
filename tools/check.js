@@ -27,7 +27,20 @@ const URL_ = 'http://127.0.0.1:4173/';
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   const shot = (n) => shots && page.screenshot({ path: path.join(shots, `${n}.png`) });
-  const click = (name) => page.getByRole('button', { name, exact: true }).click();
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  const INSIDE = { '소리 놀이': '자유 놀이', '따라쓰기': '자유 놀이', '낱말 놀이': '자유 놀이', '집 꾸미기': '우리 집', '친구 콩콩': '우리 집' };
+  const HUB = ['내 이름 쓰기', '글자 여행 떠나기', '글씨·이름 바꾸기', '복습하기', '자유 놀이', '우리 집'];
+  const found = (name) => button(name).count();
+  const back = async (until) => { while (!(await found(until)) && (await found('뒤로'))) await button('뒤로').click(); };
+  const click = async (name) => {
+    if (name === '뒤로' && !(await found(name))) return; // 이미 마을
+    const via = INSIDE[name];
+    if (via && !(await found(name))) {
+      await back(via);
+      await button(via).click();
+    } else if (HUB.includes(name)) await back(name);
+    await button(name).click();
+  };
   const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('geuljajip-v1')));
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   const result = {};
@@ -372,6 +385,7 @@ const URL_ = 'http://127.0.0.1:4173/';
   await click('내 스티커 1');
   await page.reload();
   await click('시작하기');
+  await click('우리 집');
   await page.locator('.thing img').waitFor();
   result.stickerKept = (await page.locator('.thing img').count()) === 1;
   await shot('30-home-sticker');

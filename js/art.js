@@ -98,5 +98,18 @@
       `<text x="50" y="50" font-size="32" text-anchor="middle" stroke="none" fill="${INK}" font-family="Jua, sans-serif">${letter}</text>`),
   });
 
-  root.Art = { acorn, trophy, FRIENDS, ITEMS, WALLS };
+  // 반짝 마을의 장소 그림
+  const PLACES = {
+    course: svg(c(18, 70, 15, '#8fd05a') + c(38, 64, 17, '#a8e070') + c(60, 66, 17, '#8fd05a') + c(80, 50, 19, '#a8e070') +
+      p('M72 34 Q66 14 58 14 M88 34 Q94 14 100 16') + c(58, 14, 4, '#ff8fb4') + c(96, 16, 4, '#ff8fb4') + eyes(74, 87, 47) + smile(57) +
+      p('M10 88 V94 M24 88 V94 M38 84 V92 M58 85 V93'), '0 0 104 100'),
+    free: svg(p('M30 58 Q34 80 50 90 M70 54 Q66 78 50 90 M50 64 V90') + e(28, 36, 18, 22, '#8fd6ff') + e(72, 32, 18, 22, '#ffd94d') +
+      e(50, 42, 19, 24, '#ff8fb4') + e(43, 34, 4, 6, '#ffd0e0') + r(40, 88, 20, 10, '#c98a4b', 3)),
+    dictate: svg(r(46, 60, 8, 36, '#c98a4b', 2) + p('M14 62 V36 Q14 16 36 16 H64 Q86 16 86 36 V62Z', '#ff8a7a') + r(26, 34, 32, 8, INK, 3) +
+      p('M72 40 V14 H92 L86 21 L92 28 H72', '#ffd94d') + r(30, 46, 28, 20, '#fff', 3) + p('M30 48 L44 58 L58 48')),
+    myname: svg(p('M50 6 L63 35 L95 38 L71 59 L78 92 L50 75 L22 92 L29 59 L5 38 L37 35 Z', '#c9a7ff') + r(27, 44, 46, 24, '#fff', 8) + p('M36 53 H64 M36 61 H54') + spark(86, 16, 9)),
+    house: svg(p('M10 50 L50 14 L90 50Z', '#ff8fb4') + r(20, 48, 60, 46, '#fff1dc', 4) + p('M42 94 V70 Q50 60 58 70 V94Z', '#c98a4b') + r(27, 58, 11, 12, '#8fd6ff', 2) + r(63, 58, 11, 12, '#8fd6ff', 2) + p('M50 34 C40 26 44 20 50 26 C56 20 60 26 50 34Z', '#fff')),
+  };
+
+  root.Art = { PLACES, acorn, trophy, FRIENDS, ITEMS, WALLS };
 })(this);

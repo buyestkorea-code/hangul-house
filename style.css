@@ -195,3 +195,65 @@ body { background-image: radial-gradient(circle, #fff 0 3px, transparent 4px), r
 
 .tabs button { white-space: nowrap; padding-inline: 8px; flex: 1 1 auto; }
 .tabs { gap: 8px; }
+
+/* 반짝 마을 */
+.guide { display: flex; align-items: center; gap: 10px; padding: 8px 14px; text-align: left; border-radius: 40px; }
+.guide i { flex: 0 0 62px; height: 62px; }
+.guide svg, .place svg, .head svg { width: 100%; height: 100%; display: block; }
+.village { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 14px; border: 5px solid var(--ink); border-radius: 30px; background: radial-gradient(circle at 20% 108%, #a8e070 0 38%, transparent 38.5%), radial-gradient(circle at 85% 112%, #8fd05a 0 46%, transparent 46.5%), linear-gradient(#cdefff, #eafaff); }
+.place { display: flex; flex-direction: column; align-items: center; padding: 8px 4px 10px; min-width: 0; }
+.place i { width: 78px; height: 78px; }
+.place span { font-size: 1.25rem; }
+.place small { font-size: .85rem; color: #6b5f80; }
+.place.course { grid-column: 1 / -1; background: #fff1a8; }
+.place.course i { width: 120px; height: 110px; }
+.place.course span { font-size: 1.6rem; }
+
+/* 자유 놀이 */
+.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.kind { display: flex; flex-direction: column; gap: 4px; align-items: center; padding: 14px 8px; }
+.kind span { font-size: 1.45rem; }
+.kind small { font-size: 1rem; letter-spacing: .08em; }
+.kind em { font-style: normal; font-size: .85rem; color: #6b5f80; }
+.k0 { background: #ffd0dc; } .k1 { background: var(--sky); } .k2 { background: #ffe680; } .k3 { background: #e3d5fa; } .k4 { background: #c9f0b8; }
+.menus.three { grid-template-columns: repeat(3, 1fr); }
+.peekpic { align-self: center; font-size: 4.5rem; width: 130px; height: 130px; display: grid; place-items: center; background: var(--paper); border: 4px solid var(--ink); border-radius: 30px; }
+
+/* 애벌레: 마디 하나가 놀이 하나. 끝낸 마디는 색이 돌아오고 도토리가 얹힌다 */
+.crawler { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 30px 0; padding: 22px 0 8px; }
+.head { width: 96px; height: 96px; }
+.crawler .stage { position: relative; width: 96px; height: 96px; margin-left: -4px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; background: #a8e070; }
+.crawler .stage:nth-child(odd) { background: #8fd05a; }
+.crawler .stage b { font-size: 2rem; font-weight: 400; line-height: 1.1; }
+.crawler .stage span { font-size: .85rem; }
+.crawler .stage em { position: absolute; top: -22px; font-style: normal; font-size: 1.5rem; white-space: nowrap; }
+.crawler .stage.locked { background: #d9d5e2; color: #7b7490; }
+
+/* 가로로 눕혔을 때 */
+@media (orientation: landscape) and (min-width: 640px) {
+  #app { max-width: 940px; }
+  .village { grid-template-columns: repeat(4, 1fr); }
+  .place.course { grid-column: span 2; grid-row: span 2; justify-content: center; }
+  .place.course i { width: 190px; height: 170px; }
+  .room { width: min(100%, 92dvh); align-self: center; }
+  .paper, .canvas-paper { width: min(100%, 68dvh); align-self: center; }
+}
+
+/* 휴대폰을 눕히면 세로가 낮다: 쓰기 칸이 한 화면에 들어오게 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .top { margin-bottom: 4px; }
+  .round { width: 40px; height: 40px; }
+  main { gap: 8px; }
+  .ask, .ask-row button { padding-block: 4px; }
+  .paper, .canvas-paper { width: min(100%, calc(100dvh - 130px)); }
+  .board { max-height: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .guide { padding-block: 2px; }
+  .guide i { flex-basis: 40px; height: 40px; }
+  .village { grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 8px; }
+  .place.course { grid-column: auto; grid-row: auto; }
+  .place i, .place.course i { width: 76px; height: 76px; }
+  .place span, .place.course span { font-size: 1.05rem; }
+  .room { width: min(100%, calc((100dvh - 120px) * 4 / 3)); }
+}
