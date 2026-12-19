@@ -1,7 +1,11 @@
 (function () {
   'use strict';
   const C = window.Core;
-  const { mole, ITEMS, WALLS } = window.Art;
+  const { mole, acorn, trophy, ITEMS, WALLS } = window.Art;
+  const TROPHIES = C.CHAPTERS.map((ch, i) => trophy(i, (ch.batchim || (i > 0 && ch.cons) || ch.vows)[0]));
+  const THINGS = ITEMS.concat(TROPHIES);
+  const HIGH = ['window', 'frame', 'clock', 'star', 'balloon'];
+  const acornIcon = () => el('i', { class: 'acorn', html: acorn });
   const KEY = 'geuljajip-v1';
   const app = document.getElementById('app');
 
@@ -66,7 +70,7 @@
   function wallet() {
     return el('div', { class: 'wallet' },
       el('span', { 'aria-label': `별 ${state.stars}개` }, `⭐ ${state.stars}`),
-      el('span', { 'aria-label': `도토리 ${state.acorns}개` }, `🌰 ${state.acorns}`));
+      el('span', { 'aria-label': `도토리 ${state.acorns}개` }, acornIcon(), ` ${state.acorns}`));
   }
   function screen(title, back, ...body) {
     screenId++;
@@ -113,7 +117,7 @@
         const name = got.item ? got.item.name : `도토리 ${got.acorns}개`;
         say(`${name}! 집에 놓아 보세요.`);
         box.firstChild.replaceChildren(
-          el('div', { class: 'prize', html: got.item ? got.item.art : '' }, got.item ? '' : '🌰'),
+          el('div', { class: 'prize', html: got.item ? got.item.art : acorn }),
           el('p', null, name),
           button('big', '좋아요', () => { box.remove(); then(); }));
       }, '🎁'));
@@ -128,7 +132,7 @@
     room.append(back, el('div', { class: 'floor' }));
 
     for (const spot of state.placed) {
-      const item = ITEMS.find((it) => it.id === spot.id);
+      const item = THINGS.find((it) => it.id === spot.id);
       if (item) room.append(furniture(item, spot, room));
     }
     const duri = button('mole', '두리', () => {
@@ -142,6 +146,8 @@
     const menu = (cls, icon, label, go) => button(`menu ${cls}`, label, () => { say(label); go(); }, [el('b', null, icon), el('span', null, label)]);
     screen('두리네 글자집', null,
       room,
+      button('adventure', '글자 여행 떠나기', () => { say('글자 여행을 떠나자!'); map(); },
+        [el('b', null, '🗺️'), el('span', null, '글자 여행 떠나기'), el('small', null, `${currentChapter() + 1}. ${C.CHAPTERS[currentChapter()].name}`)]),
       el('nav', { class: 'menus' },
         menu('m1', '가', '소리 놀이', sounds),
         menu('m2', '✏️', '따라쓰기', traceList),
@@ -183,8 +189,8 @@
   // ---- 꾸미기 / 가게 ----
   function decorate(tab) {
     tab = tab === 'walls' ? 'walls' : 'items';
-    const list = tab === 'items' ? ITEMS : WALLS;
-    const owned = (it) => it.price === 0 || state.owned.includes(it.id);
+    const list = tab === 'items' ? TROPHIES.filter((t) => state.owned.includes(t.id)).concat(ITEMS) : WALLS;
+    const owned = (it) => state.owned.includes(it.id) || (tab === 'walls' && it.price === 0);
     const isOn = (it) => (tab === 'items' ? state.placed.some((p) => p.id === it.id) : state.wall === it.id);
 
     function tap(it) {
@@ -201,7 +207,7 @@
       else if (isOn(it)) { state.placed = state.placed.filter((p) => p.id !== it.id); say(`${it.name} 치웠어.`); }
       else {
         const n = state.placed.length;
-        state.placed.push({ id: it.id, x: 18 + ((n * 23) % 66), y: ['window', 'frame', 'clock', 'star', 'balloon'].includes(it.id) ? 26 : 70 + (n % 3) * 6 });
+        state.placed.push({ id: it.id, x: 18 + ((n * 23) % 66), y: HIGH.includes(it.id) ? 26 : 70 + (n % 3) * 6 });
         say(`${it.name} 놓았어.`);
       }
       save();
@@ -216,7 +222,7 @@
         const pic = el('div', { class: 'pic', html: it.art || '' });
         if (it.css) pic.style.background = it.css;
         return button(`cell${isOn(it) ? ' on' : ''}`, it.name, () => tap(it), [pic, el('span', null, it.name),
-          el('small', null, isOn(it) ? '집에 있어요' : owned(it) ? '놓기' : `🌰 ${it.price}`)]);
+          el('small', null, isOn(it) ? '집에 있어요' : owned(it) ? '놓기' : [acornIcon(), ` ${it.price}`])]);
       })),
       button('big', '집으로 가기', home));
   }
@@ -247,37 +253,16 @@
       el('div', { class: 'maker' }, parts, big),
       row(C.CONSONANTS, 'cho'),
       row(C.VOWELS, 'jung'),
-      button('big', '글자 만들기 문제', buildQuiz));
+      button('big', '글자 만들기 문제', () => quiz()));
     show();
     say('자음과 모음을 눌러서 글자를 만들어 봐.');
   }
 
-  function buildQuiz() {
-    const cons = C.shuffle(C.CONSONANTS).slice(0, 3);
-    const vows = C.shuffle(C.VOWELS).slice(0, 3);
-    const [ac, av] = [C.shuffle(cons)[0][0], C.shuffle(vows)[0][0]];
-    const goal = C.compose(ac, av);
-    let cho = null;
-    let jung = null;
-    const out = el('div', { class: 'syllable' }, '?');
-    const ask = () => say(`${goal}. ${goal}를 만들어 봐.`);
-    const pick = (ch, kind, btn) => {
-      const right = kind === 'cho' ? ch === ac : ch === av;
-      if (!right) { wiggle(btn); return; }
-      if (kind === 'cho') cho = ch; else jung = ch;
-      btn.setAttribute('aria-pressed', 'true');
-      out.textContent = cho && jung ? goal : cho || jung;
-      chime([659]);
-      if (cho && jung) { say(goal); later(() => reward(1, goal, buildQuiz), 900); }
-    };
-    const row = (list, kind) => el('div', { class: `tiles ${kind}` }, list.map(([ch, name]) => {
-      const b = button('tile', name, () => pick(ch, kind, b), ch);
-      return b;
-    }));
-    screen('글자 만들기', sounds,
-      el('div', { class: 'maker' }, button('ask', '문제 다시 듣기', ask, `🔊 ${goal}`), out),
-      row(cons, 'cho'), row(vows, 'jung'));
-    ask();
+  // 자유 놀이 만들기 문제
+  function quiz() {
+    const pool = C.CONSONANTS.flatMap(([c]) => C.VOWELS.map(([v]) => C.compose(c, v)));
+    const goal = C.shuffle(pool)[0];
+    buildGame({ goal, pool, title: '글자 만들기', back: sounds, done: () => reward(1, goal, quiz) });
   }
 
   function wiggle(node) {
@@ -287,6 +272,42 @@
     node.classList.add('wiggle');
   }
 
+  // 놀이는 모두 { title, back, done } 을 받아 챕터와 자유 놀이가 같이 쓴다.
+  // ---- 글자 만들기 ----
+  function buildGame({ goal, pool, title, back, done }) {
+    const want = C.decompose(goal);
+    const kinds = want.jong ? ['cho', 'jung', 'jong'] : ['cho', 'jung'];
+    const spare = { cho: [...'ㄱㄴㄷㅁㅅㅇ'], jung: [...'ㅏㅓㅗㅜㅣ'], jong: [...'ㄱㄴㅁㄹㅇ'] };
+    const got = {};
+    let solved = false;
+    let missed = false;
+    const out = el('div', { class: 'syllable' }, '?');
+    const ask = () => say(`${goal}. ${goal}를 만들어 봐.`);
+    const rows = kinds.map((kind) => {
+      const others = C.shuffle([...new Set(pool.map((x) => C.decompose(x)[kind]).concat(spare[kind]))].filter((x) => x && x !== want[kind]));
+      return el('div', { class: `tiles pick ${kind}` }, C.shuffle([want[kind], ...others.slice(0, 2)]).map((ch) => {
+        const b = button('tile', `${C.letter(ch).name}${kind === 'jong' ? ' 받침' : ''}`, () => {
+          if (solved) return;
+          if (ch !== want[kind]) { missed = true; wiggle(b); return; }
+          got[kind] = ch;
+          b.setAttribute('aria-pressed', 'true');
+          chime([659]);
+          const full = kinds.every((k) => got[k]);
+          out.textContent = full ? goal : got.cho && got.jung ? C.compose(got.cho, got.jung) : got.cho || got.jung || got.jong;
+          if (!full) return;
+          solved = true;
+          say(goal);
+          later(() => done(missed), 1100);
+        }, ch);
+        return b;
+      }));
+    });
+    screen(title, back,
+      el('div', { class: 'maker' }, button('ask', '문제 다시 듣기', ask, `🔊 ${goal}`), out),
+      ...rows);
+    ask();
+  }
+
   // ---- 따라쓰기 ----
   const SYLLABLES = ['가', '나', '다', '라', '마', '바', '사', '아', '자', '차', '카', '타', '파', '하', '고', '노', '구', '두', '우', '이'];
   const TRACE_SETS = {
@@ -294,18 +315,23 @@
     '모음': C.VOWELS.map((v) => v[0]),
     '글자': SYLLABLES,
   };
-  const spoken = (ch) => (C.CONSONANTS.concat(C.VOWELS).find((x) => x[0] === ch) || [ch, ch])[1];
+  const spoken = (ch) => C.letter(ch).name;
 
   function traceList(set) {
     set = TRACE_SETS[set] ? set : '자음';
+    const free = (i) => {
+      const ch = TRACE_SETS[set][i % TRACE_SETS[set].length];
+      traceGame({ ch, title: '따라쓰기', back: () => traceList(set), done: () => reward(1, `쓰기 ${ch}`, () => free(i + 1)) });
+    };
     screen('따라쓰기', home,
       el('div', { class: 'tabs' }, Object.keys(TRACE_SETS).map((k) => button(k === set ? 'tab on' : 'tab', k, () => traceList(k)))),
-      el('div', { class: 'grid letters' }, TRACE_SETS[set].map((ch) =>
-        button(`tile${state.learned[`쓰기 ${ch}`] ? ' done' : ''}`, spoken(ch), () => trace(set, ch), ch))));
+      el('div', { class: 'grid letters' }, TRACE_SETS[set].map((ch, i) =>
+        button(`tile${state.learned[`쓰기 ${ch}`] ? ' done' : ''}`, spoken(ch), () => free(i), ch))));
     say('어떤 글자를 써 볼까?');
   }
 
-  function trace(set, ch) {
+  function traceGame(opts) {
+    const { ch, title, back, done } = opts;
     const strokes = C.strokesFor(ch).map((s) => C.resample(s, 4));
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(NS, 'svg');
@@ -329,6 +355,7 @@
     let si = 0;
     let next = 0;
     let last = null;
+    let pen = null; // 처음 닿은 손가락만 따라간다
     const RADIUS = 12;
     const draw = () => {
       if (si >= strokes.length) { dots.setAttribute('d', ''); dot.remove(); num.remove(); return; }
@@ -356,31 +383,30 @@
         si++;
         next = 0;
         last = null; // 다음 획은 손을 떼고 새로 시작
+        pen = null;
         draw();
-        if (si >= strokes.length) finish(); else chime([659]);
+        if (si >= strokes.length) { say(spoken(ch)); later(done, 900); } else chime([659]);
         return;
       }
       draw();
     };
     svg.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
+      if (pen !== null) return;
+      pen = ev.pointerId;
       svg.setPointerCapture(ev.pointerId);
       last = at(ev);
       feed(last);
     });
-    svg.addEventListener('pointermove', (ev) => { if (last) feed(at(ev)); });
-    ['pointerup', 'pointercancel'].forEach((t) => svg.addEventListener(t, () => { last = null; }));
+    svg.addEventListener('pointermove', (ev) => { if (ev.pointerId === pen && last) feed(at(ev)); });
+    ['pointerup', 'pointercancel'].forEach((t) => svg.addEventListener(t, (ev) => {
+      if (ev.pointerId === pen) { pen = null; last = null; }
+    }));
 
-    function finish() {
-      say(spoken(ch));
-      const list = TRACE_SETS[set];
-      later(() => reward(1, `쓰기 ${ch}`, () => trace(set, list[(list.indexOf(ch) + 1) % list.length])), 700);
-    }
-
-    screen('따라쓰기', () => traceList(set),
+    screen(title, back,
       el('div', { class: 'ask-row' },
         button('ask', '소리 듣기', () => say(spoken(ch)), `🔊 ${spoken(ch)}`),
-        button('ask plain', '다시 쓰기', () => trace(set, ch), '다시 쓰기')),
+        button('ask plain', '다시 쓰기', () => traceGame(opts), '다시 쓰기')),
       el('div', { class: 'paper' }, svg),
       el('p', { class: 'hint' }, '번호 동그라미에서 시작해 점선을 따라가요'));
     draw();
@@ -388,72 +414,84 @@
   }
 
   // ---- 낱말 놀이 ----
+  // 자유 놀이는 앞의 다섯 챕터와 열린 챕터의 낱말에서 낸다.
+  const wordPool = () => C.CHAPTERS.filter((_, i) => i < 5 || C.chapterOpen(state, i)).flatMap((ch) => ch.words);
+  const ROUNDS = 5;
+
   function wordMenu() {
     const card = (icon, label, go) => button('menu wide', label, go, [el('b', null, icon), el('span', null, label)]);
+    const free = (game, name, round) => {
+      if (round >= ROUNDS) { wordMenu(); return; }
+      const pool = wordPool();
+      const target = C.shuffle(pool)[0];
+      game({
+        target, pool, title: `${name} ${round + 1}/${ROUNDS}`, back: wordMenu,
+        done: (missed) => reward(missed ? 1 : 2, target[0], () => free(game, name, round + 1)),
+      });
+    };
+    const memory = () => memoryGame({ words: C.shuffle(wordPool()).slice(0, 4), title: '짝 맞추기', back: wordMenu, done: () => reward(3, null, wordMenu) });
     screen('낱말 놀이', home,
       el('div', { class: 'stack' },
-        card('👂', '듣고 그림 찾기', () => listenGame(0)),
-        card('가', '첫 글자 찾기', () => firstGame(0)),
-        card('🃏', '짝 맞추기', memoryGame)));
+        card('👂', '듣고 그림 찾기', () => free(listenGame, '듣고 그림 찾기', 0)),
+        card('가', '첫 글자 찾기', () => free(firstGame, '첫 글자 찾기', 0)),
+        card('🃏', '짝 맞추기', memory)));
     say('어떤 놀이를 할까?');
   }
 
-  const ROUNDS = 5;
-  function listenGame(round) {
-    const picks = C.shuffle(C.WORDS).slice(0, 3);
-    const [word] = C.shuffle(picks)[0];
-    let done = false;
+  function listenGame({ target, pool, title, back, done }) {
+    const [word] = target;
+    const picks = C.shuffle([target, ...C.shuffle(pool.filter((w) => w[0] !== word)).slice(0, 2)]);
+    let solved = false;
     let missed = false;
     const ask = () => say(`${word}. 어디 있을까?`);
-    screen(`듣고 그림 찾기 ${round + 1}/${ROUNDS}`, wordMenu,
+    screen(title, back,
       button('ask', '다시 듣기', ask, `🔊 ${word}`),
       el('div', { class: 'choices' }, picks.map(([w, pic]) => {
         const b = button('choice', w, () => {
-          if (done) return;
-          if (w !== word) { missed = true; wiggle(b); say(`이건 ${w}. ${word}는 어디 있지?`); return; }
-          done = true;
+          if (solved) return;
+          if (w !== word) { missed = true; wiggle(b); say(`이건 ${w}. ${C.josa(word, '은', '는')} 어디 있지?`); return; }
+          solved = true;
           b.classList.add('right');
           say(word);
-          later(() => reward(missed ? 1 : 2, word, () => (round + 1 < ROUNDS ? listenGame(round + 1) : wordMenu())), 800);
+          later(() => done(missed), 900);
         }, pic);
         return b;
       })));
     ask();
   }
 
-  function firstGame(round) {
-    const [word, pic] = C.shuffle(C.WORDS)[0];
+  function firstGame({ target, pool, title, back, done }) {
+    const [word, pic] = target;
     const answer = word[0];
-    const others = C.shuffle([...new Set(C.WORDS.map((w) => w[0][0]))].filter((s) => s !== answer)).slice(0, 2);
-    let done = false;
+    const others = C.shuffle([...new Set(pool.map((w) => w[0][0]))].filter((x) => x !== answer)).slice(0, 2);
+    let solved = false;
     let missed = false;
     const rest = el('span', null, `□${word.slice(1)}`);
     const ask = () => say(`${word}. 첫 글자는 뭘까?`);
-    screen(`첫 글자 찾기 ${round + 1}/${ROUNDS}`, wordMenu,
+    screen(title, back,
       button('picture', '낱말 듣기', ask, [el('b', null, pic), rest]),
-      el('div', { class: 'choices' }, C.shuffle([answer, ...others]).map((s) => {
-        const b = button('choice letter', s, () => {
-          if (done) return;
-          if (s !== answer) { missed = true; wiggle(b); say(s); return; }
-          done = true;
+      el('div', { class: 'choices' }, C.shuffle([answer, ...others]).map((x) => {
+        const b = button('choice letter', x, () => {
+          if (solved) return;
+          if (x !== answer) { missed = true; wiggle(b); say(x); return; }
+          solved = true;
           b.classList.add('right');
           rest.textContent = word;
           say(word);
-          later(() => reward(missed ? 1 : 2, word, () => (round + 1 < ROUNDS ? firstGame(round + 1) : wordMenu())), 1000);
-        }, s);
+          later(() => done(missed), 1100);
+        }, x);
         return b;
       })));
     ask();
   }
 
-  function memoryGame() {
-    const picks = C.shuffle(C.WORDS).slice(0, 4);
-    const cards = C.shuffle(picks.flatMap(([w, pic]) => [{ w, face: pic }, { w, face: w }]));
+  function memoryGame({ words, title, back, done }) {
+    const cards = C.shuffle(words.flatMap(([w, pic]) => [{ w, face: pic }, { w, face: w }]));
     let open = [];
     let found = 0;
-    screen('짝 맞추기', wordMenu,
+    screen(title, back,
       el('p', { class: 'hint' }, '그림과 낱말을 짝지어요'),
-      el('div', { class: 'grid memory' }, cards.map((card) => {
+      el('div', { class: `grid memory${words.length === 3 ? ' three' : ''}` }, cards.map((card) => {
         const b = button(card.face === card.w ? 'flip' : 'flip face', '뒤집힌 카드', () => {
           if (open.length === 2 || b.classList.contains('open')) return;
           b.classList.add('open');
@@ -468,21 +506,147 @@
             z.b.classList.add('right');
             open = [];
             chime([659, 784]);
-            if (++found === picks.length) later(() => reward(3, card.w, wordMenu), 900);
+            if (++found === words.length) later(done, 900);
           } else {
             later(() => {
               for (const o of open) {
                 o.b.classList.remove('open');
-                o.b.textContent = '🌰';
+                o.b.innerHTML = acorn;
                 o.b.setAttribute('aria-label', '뒤집힌 카드');
               }
               open = [];
             }, 1300);
           }
-        }, '🌰');
+        }, []);
+        b.innerHTML = acorn;
         return b;
       })));
     say('그림이랑 낱말 짝을 찾아 봐.');
+  }
+
+  // ---- 글자 여행: 지도 → 챕터 → 다섯 단계 ----
+  function currentChapter() {
+    const i = C.CHAPTERS.findIndex((_, c) => C.stagesDone(state, c) < C.STAGES.length);
+    return i < 0 ? C.CHAPTERS.length - 1 : i;
+  }
+  const newLetters = (ch) => [...(ch.batchim || (ch.cons || '') + (ch.vows || ''))];
+
+  function map() {
+    const kids = [];
+    C.CHAPTERS.forEach((ch, c) => {
+      if (!c || C.CHAPTERS[c - 1].unit !== ch.unit) kids.push(el('h2', { class: 'unit' }, ch.unit));
+      const open = C.chapterOpen(state, c);
+      const count = C.stagesDone(state, c);
+      const b = button(`stop${open ? '' : ' locked'}${count >= C.STAGES.length ? ' clear' : ''}${c === currentChapter() ? ' now' : ''}`,
+        `${c + 1}. ${ch.name}${open ? '' : ' (잠김)'}`,
+        () => { if (open) chapter(c); else { wiggle(b); say('앞의 여행을 먼저 끝내면 열려.'); } },
+        [el('b', null, open ? String(c + 1) : '🔒'), el('span', null, ch.name), el('small', null, '●'.repeat(count) + '○'.repeat(C.STAGES.length - count))]);
+      kids.push(b);
+    });
+    screen('글자 여행', home, el('div', { class: 'trail' }, kids));
+    app.querySelector('.stop.now')?.scrollIntoView({ block: 'center' });
+  }
+
+  function chapter(c) {
+    const ch = C.CHAPTERS[c];
+    const icons = ['👋', '✏️', '🧩', '👂', '🏆'];
+    screen(`${c + 1}. ${ch.name}`, map,
+      el('div', { class: 'maker' },
+        el('div', { class: 'trophy', html: TROPHIES[c].art }),
+        el('p', { class: 'parts' }, `${ch.batchim ? '받침 ' : ''}${newLetters(ch).join(' ')}`)),
+      el('div', { class: 'stack' }, C.STAGES.map((name, i) => {
+        const open = C.stageOpen(state, c, i);
+        const cleared = i < C.stagesDone(state, c);
+        const b = button(`menu wide stage${open ? '' : ' locked'}${cleared ? ' clear' : ''}`, `${name}${open ? '' : ' (잠김)'}`,
+          () => { if (open) play(c, i); else { wiggle(b); say('위에 있는 놀이를 먼저 해 봐.'); } },
+          [el('b', null, open ? icons[i] : '🔒'), el('span', null, name), cleared ? el('em', null, '⭐') : null]);
+        return b;
+      })));
+    say(ch.name);
+  }
+
+  // 배운 순서까지의 낱말에서 글자를 모은다
+  const syllablesUpTo = (c) => C.CHAPTERS.slice(0, c + 1).flatMap((ch) => ch.words.flatMap(([w]) => [...w]));
+
+  // 문제 여러 개를 차례로 낸다
+  function series(list, show, end, i) {
+    i = i || 0;
+    if (i >= list.length) { end(); return; }
+    show(list[i], `${i + 1}/${list.length}`, () => { good(); series(list, show, end, i + 1); });
+  }
+
+  function play(c, stage) {
+    const ch = C.CHAPTERS[c];
+    const title = (n) => `${C.STAGES[stage]}${n ? ` ${n}` : ''}`;
+    const back = () => chapter(c);
+    const end = () => {
+      const first = C.completeStage(state, c, stage);
+      if (first && !state.owned.includes(TROPHIES[c].id)) {
+        state.owned.push(TROPHIES[c].id);
+        state.placed.push({ id: TROPHIES[c].id, x: 8 + (c % 6) * 15, y: c < 6 ? 16 : 36 });
+      }
+      reward(first ? 5 : 2, null, () => (first ? cleared(c) : chapter(c)));
+    };
+    // 이번 챕터에서 새로 배운 글자가 들어간 글자를 문제로 낸다
+    const fresh = (x) => {
+      const d = C.decompose(x);
+      return newLetters(ch).some((y) => (ch.batchim ? d.jong === y : d.cho === y || d.jung === y));
+    };
+    const targets = C.shuffle([...new Set(ch.words.flatMap(([w]) => [...w]).filter(fresh))]).slice(0, 4);
+
+    if (stage === 0) meet(c, back, end);
+    else if (stage === 1) {
+      const list = ch.batchim ? targets.slice(0, 3) : newLetters(ch);
+      series(list, (x, n, done) => traceGame({
+        ch: x, title: title(n), back,
+        done: () => { state.learned[`쓰기 ${x}`] = (state.learned[`쓰기 ${x}`] || 0) + 1; save(); done(); },
+      }), end);
+    } else if (stage === 2) {
+      series(targets, (goal, n, done) => buildGame({ goal, pool: syllablesUpTo(c), title: title(n), back, done }), end);
+    } else if (stage === 3) {
+      series(C.shuffle(ch.words).slice(0, 4), (target, n, done) => listenGame({ target, pool: ch.words, title: title(n), back, done }), end);
+    } else {
+      memoryGame({ words: C.shuffle(ch.words).slice(0, 4), title: title(), back, done: end });
+    }
+  }
+
+  // 만나기: 새 글자를 하나씩 눌러 소리를 모두 들으면 끝
+  function meet(c, back, end) {
+    const ch = C.CHAPTERS[c];
+    const letters = newLetters(ch);
+    const heard = new Set();
+    let finished = false;
+    const big = el('div', { class: 'syllable' }, '👆');
+    const note = el('p', { class: 'parts' }, '글자를 눌러 봐');
+    screen(C.STAGES[0], back,
+      el('div', { class: 'maker' }, big, note),
+      el('div', { class: 'tiles meet' }, letters.map((x) => {
+        const b = button('tile', `${C.letter(x).name}${ch.batchim ? ' 받침' : ''}`, () => {
+          const found = ch.words.find(([w]) => [...w].some((y) => {
+            const d = C.decompose(y);
+            return ch.batchim ? d.jong === x : d.cho === x || d.jung === x;
+          }));
+          big.textContent = found ? found[1] : x;
+          note.textContent = found ? found[0] : C.letter(x).name;
+          const sound = ch.batchim ? C.BATCHIM_SOUND[x] : C.letter(x).sound;
+          say(`${C.letter(x).name}. ${sound}.${found ? ` ${found[0]}.` : ''}`);
+          heard.add(x);
+          b.classList.add('done');
+          if (heard.size === letters.length && !finished) { finished = true; later(end, 2600); }
+        }, x);
+        return b;
+      })));
+    say('새 친구 글자야. 하나씩 눌러 봐.');
+  }
+
+  function cleared(c) {
+    chapter(c);
+    say(`우와! ${C.CHAPTERS[c].name} 여행을 끝냈어. 트로피를 집에 놓았어!`);
+    const box = modal(
+      el('div', { class: 'prize', html: TROPHIES[c].art }),
+      el('p', null, `${C.CHAPTERS[c].name} 끝!`),
+      button('big', c + 1 < C.CHAPTERS.length ? '다음 여행' : '지도 보기', () => { box.remove(); map(); }),
+      button('tiny', '집에서 트로피 보기', () => { box.remove(); home(); }));
   }
 
   // ---- 부모님 메뉴 (간단한 덧셈으로 아이 접근을 막는다) ----
@@ -508,6 +672,12 @@
         el('p', null, written.join(' ') || '아직 없어요. 따라쓰기부터 해 보세요.'),
         el('h2', null, `맞힌 글자·낱말 ${words.length}개`),
         el('p', null, words.join(', ') || '아직 없어요.'),
+        el('h2', null, '글자 여행'),
+        el('p', null, `${C.CHAPTERS.filter((_, i) => C.stagesDone(state, i) >= C.STAGES.length).length} / ${C.CHAPTERS.length} 챕터를 끝냈어요.`),
+        button('tiny', state.openAll ? '순서대로 열기로 바꾸기' : '모든 챕터 열기', () => { state.openAll = !state.openAll; save(); report(); }),
+        el('h2', null, '소리'),
+        el('p', null, !synth ? '이 브라우저는 말소리를 지원하지 않아요.' : voice ? `한국어 음성: ${voice.name}` : '한국어 음성을 찾지 못했어요. 기기 설정에서 한국어 음성을 설치해 주세요.'),
+        button('tiny', '소리 시험', () => say('안녕! 소리가 잘 들리나요?')),
         el('p', { class: 'hint' }, '기록은 이 기기의 브라우저에만 저장돼요.'),
         button('big danger', '처음부터 다시 시작', () => {
           if (!window.confirm('별, 도토리, 집 꾸미기 기록을 모두 지울까요?')) return;

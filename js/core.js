@@ -17,26 +17,74 @@
     ['ㅛ', '요', '요'], ['ㅜ', '우', '우'], ['ㅠ', '유', '유'], ['ㅡ', '으', '으'], ['ㅣ', '이', '이'],
   ];
 
-  // [낱말, 그림]
-  const WORDS = [
-    ['나비', '🦋'], ['오리', '🦆'], ['바나나', '🍌'], ['포도', '🍇'], ['기차', '🚂'], ['우유', '🥛'],
-    ['모자', '🧢'], ['바지', '👖'], ['나무', '🌳'], ['거미', '🕷️'], ['사자', '🦁'], ['여우', '🦊'],
-    ['하마', '🦛'], ['소라', '🐚'], ['두부', '🧈'], ['구두', '👞'], ['버스', '🚌'], ['도토리', '🌰'],
-    ['고구마', '🍠'], ['피아노', '🎹'], ['아기', '👶'], ['오이', '🥒'], ['가지', '🍆'], ['파도', '🌊'],
-    ['치즈', '🧀'], ['커피', '☕'], ['라디오', '📻'], ['너구리', '🦝'], ['주스', '🧃'], ['비누', '🧼'],
+  // ---- 챕터: 앞 챕터에서 배운 글자만으로 낱말을 만든다 (test 가 지킨다) ----
+  // cons/vows/batchim = 이 챕터에서 새로 배우는 글자, words = [낱말, 그림]
+  const CHAPTERS = [
+    { unit: '기본 글자', name: '모음 씨앗', cons: 'ㅇ', vows: 'ㅏㅓㅗㅜㅡㅣ', words: [['아이', '🧒'], ['오이', '🥒'], ['이', '🦷']] },
+    { unit: '기본 글자', name: 'ㄱㄴㄷ 언덕', cons: 'ㄱㄴㄷ', words: [['아기', '👶'], ['고기', '🍖'], ['구두', '👞'], ['기도', '🙏']] },
+    { unit: '기본 글자', name: 'ㄹㅁㅂ 냇가', cons: 'ㄹㅁㅂ', words: [['나비', '🦋'], ['거미', '🕷️'], ['나무', '🌳'], ['오리', '🦆'], ['비누', '🧼'], ['다리', '🦵']] },
+    { unit: '기본 글자', name: 'ㅅㅈ 숲길', cons: 'ㅅㅈ', words: [['사자', '🦁'], ['버스', '🚌'], ['주스', '🧃'], ['소라', '🐚'], ['바지', '👖'], ['모자', '🧢'], ['가지', '🍆'], ['지도', '🗺️']] },
+    { unit: '기본 글자', name: '거센 바람 고개', cons: 'ㅊㅋㅌㅍㅎ', words: [['포도', '🍇'], ['기차', '🚂'], ['치즈', '🧀'], ['코', '👃'], ['토마토', '🍅'], ['하마', '🦛'], ['피아노', '🎹'], ['파도', '🌊']] },
+    { unit: '쉬운 이중모음', name: '야여요유 꽃밭', vows: 'ㅑㅕㅛㅠ', words: [['우유', '🥛'], ['여우', '🦊'], ['야구', '⚾'], ['요리', '🍳'], ['휴지', '🧻']] },
+    { unit: '쉬운 이중모음', name: 'ㅐㅔ 바닷가', vows: 'ㅐㅔ', words: [['개', '🐶'], ['새', '🐦'], ['배', '🍐'], ['게', '🦀'], ['해', '☀️'], ['개미', '🐜'], ['카메라', '📷']] },
+    { unit: '쌍자음', name: '쌍둥이 동굴', cons: 'ㄲㄸㅃㅆㅉ', words: [['토끼', '🐰'], ['코끼리', '🐘'], ['아빠', '👨'], ['뼈', '🦴'], ['찌개', '🍲'], ['쓰레기', '🗑️']] },
+    { unit: '대표 받침', name: '콧소리 받침 마을', batchim: 'ㄴㅁㅇ', words: [['산', '⛰️'], ['눈', '👀'], ['손', '✋'], ['곰', '🐻'], ['밤', '🌰'], ['문', '🚪'], ['공', '⚽'], ['사탕', '🍬'], ['우산', '☂️'], ['인형', '🧸']] },
+    { unit: '대표 받침', name: '꾹 닫는 받침 마을', batchim: 'ㄱㄷㄹㅂ', words: [['달', '🌙'], ['발', '🦶'], ['물', '💧'], ['별', '⭐'], ['밥', '🍚'], ['집', '🏠'], ['컵', '🥤'], ['약', '💊']] },
+    { unit: '같은 소리 받침', name: '숨은 소리 골짜기', batchim: 'ㅅㅈㅊㅌㅋㅍ', words: [['옷', '👕'], ['꽃', '🌸'], ['붓', '🖌️'], ['잎', '🍃'], ['숲', '🏞️']] },
+    { unit: '어려운 이중모음', name: '무지개 꼭대기', vows: 'ㅘㅚㅝㅟ', words: [['과자', '🍪'], ['사과', '🍎'], ['귀', '👂'], ['쥐', '🐭'], ['가위', '✂️'], ['열쇠', '🔑'], ['왕관', '👑'], ['원숭이', '🐒']] },
   ];
+  const WORDS = CHAPTERS.flatMap((ch) => ch.words);
+  const STAGES = ['만나기', '따라쓰기', '글자 만들기', '낱말 찾기', '도전'];
 
-  function compose(cho, jung) {
+  const JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+
+  // 받침 소리를 들려줄 때 읽는 글자
+  const BATCHIM_SOUND = { 'ㄱ': '윽', 'ㅋ': '윽', 'ㄴ': '은', 'ㄷ': '읃', 'ㅅ': '읃', 'ㅈ': '읃', 'ㅊ': '읃', 'ㅌ': '읃', 'ㄹ': '을', 'ㅁ': '음', 'ㅂ': '읍', 'ㅍ': '읍', 'ㅇ': '응' };
+  const EXTRA_NAMES = { 'ㄲ': ['쌍기역', '끄'], 'ㄸ': ['쌍디귿', '뜨'], 'ㅃ': ['쌍비읍', '쁘'], 'ㅆ': ['쌍시옷', '쓰'], 'ㅉ': ['쌍지읒', '쯔'], 'ㅐ': ['애', '애'], 'ㅔ': ['에', '에'], 'ㅘ': ['와', '와'], 'ㅚ': ['외', '외'], 'ㅝ': ['워', '워'], 'ㅟ': ['위', '위'] };
+
+  // { name, sound }
+  function letter(ch) {
+    const base = CONSONANTS.concat(VOWELS).find((x) => x[0] === ch);
+    if (base) return { name: base[1], sound: base[2] };
+    if (EXTRA_NAMES[ch]) return { name: EXTRA_NAMES[ch][0], sound: EXTRA_NAMES[ch][1] };
+    return { name: ch, sound: ch };
+  }
+
+  // 조사: josa('곰', '은', '는') → '곰은'
+  function josa(word, withFinal, without) {
+    const d = decompose(word[word.length - 1]);
+    return word + (d && d.jong ? withFinal : without);
+  }
+
+  function stagesDone(state, c) {
+    return (state.progress && state.progress[c]) || 0;
+  }
+  function chapterOpen(state, c) {
+    return Boolean(state.openAll) || c === 0 || stagesDone(state, c - 1) >= STAGES.length;
+  }
+  function stageOpen(state, c, s) {
+    return chapterOpen(state, c) && (Boolean(state.openAll) || s <= stagesDone(state, c));
+  }
+  // 챕터를 방금 처음 끝냈으면 true
+  function completeStage(state, c, s) {
+    const before = stagesDone(state, c);
+    state.progress = state.progress || {};
+    state.progress[c] = Math.max(before, s + 1);
+    return before < STAGES.length && state.progress[c] >= STAGES.length;
+  }
+
+  function compose(cho, jung, jong) {
     const c = CHO.indexOf(cho);
     const v = JUNG.indexOf(jung);
-    if (c < 0 || v < 0) return null;
-    return String.fromCharCode(0xac00 + (c * 21 + v) * 28);
+    const f = JONG.indexOf(jong || '');
+    if (c < 0 || v < 0 || f < 0) return null;
+    return String.fromCharCode(0xac00 + (c * 21 + v) * 28 + f);
   }
 
   function decompose(syllable) {
     const n = syllable.charCodeAt(0) - 0xac00;
     if (n < 0 || n > 11171) return null;
-    return { cho: CHO[Math.floor(n / 588)], jung: JUNG[Math.floor(n / 28) % 21], jong: n % 28 };
+    return { cho: CHO[Math.floor(n / 588)], jung: JUNG[Math.floor(n / 28) % 21], jong: JONG[n % 28] };
   }
 
   // ---- 획순 (100×100 칸 안의 꺾은선, 쓰는 순서대로) ----
@@ -81,19 +129,49 @@
     'ㅣ': [L(50, 10, 50, 90)],
   };
 
-  const SIDE_VOWELS = 'ㅏㅑㅓㅕㅣ';
+  Object.assign(STROKES, {
+    'ㅐ': [L(28, 10, 28, 90), L(28, 50, 62, 50), L(66, 10, 66, 90)],
+    'ㅔ': [L(16, 50, 40, 50), L(40, 10, 40, 90), L(68, 10, 68, 90)],
+    'ㅘ': [L(34, 42, 34, 70), L(6, 70, 62, 70), L(74, 10, 74, 90), L(74, 50, 94, 50)],
+    'ㅚ': [L(36, 42, 36, 70), L(6, 70, 66, 70), L(80, 10, 80, 90)],
+    'ㅝ': [L(6, 52, 58, 52), L(30, 52, 30, 86), L(52, 70, 76, 70), L(76, 10, 76, 90)],
+    'ㅟ': [L(6, 54, 66, 54), L(36, 54, 36, 86), L(80, 10, 80, 90)],
+  });
 
-  // 받침 없는 글자의 획: 세로 모음은 좌우, 가로 모음은 위아래로 놓는다.
+  const fit = (strokes, x, y, w, h) =>
+    strokes.map((s) => s.map(([px, py]) => [x + (px / 100) * w, y + (py / 100) * h]));
+  for (const [double, single] of [['ㄲ', 'ㄱ'], ['ㄸ', 'ㄷ'], ['ㅃ', 'ㅂ'], ['ㅆ', 'ㅅ'], ['ㅉ', 'ㅈ']]) {
+    STROKES[double] = fit(STROKES[single], -2, 0, 56, 100).concat(fit(STROKES[single], 46, 0, 56, 100));
+  }
+
+  const SIDE_VOWELS = 'ㅏㅑㅓㅕㅣ';
+  const WIDE_SIDE_VOWELS = 'ㅐㅔ';
+  const MIXED_VOWELS = 'ㅘㅚㅝㅟ';
+
+  // 글자의 획: 세로 모음은 좌우, 가로 모음은 위아래, 받침이 있으면 전체를 위로 올리고 아래에 쓴다.
   function strokesFor(ch) {
     if (STROKES[ch]) return STROKES[ch];
     const d = decompose(ch);
-    if (!d || d.jong || !STROKES[d.cho] || !STROKES[d.jung]) return null;
-    const fit = (strokes, x, y, w, h) =>
-      strokes.map((s) => s.map(([px, py]) => [x + (px / 100) * w, y + (py / 100) * h]));
-    const side = SIDE_VOWELS.includes(d.jung);
-    const cho = side ? fit(STROKES[d.cho], -1, 10, 62, 80) : fit(STROKES[d.cho], 18, 0, 64, 52);
-    const jung = side ? fit(STROKES[d.jung], 38, 0, 62, 100) : fit(STROKES[d.jung], 0, 42, 100, 60);
-    return cho.concat(jung);
+    if (!d || !STROKES[d.cho] || !STROKES[d.jung]) return null;
+    let cho;
+    let jung;
+    if (SIDE_VOWELS.includes(d.jung)) {
+      cho = fit(STROKES[d.cho], -1, 10, 62, 80);
+      jung = fit(STROKES[d.jung], 38, 0, 62, 100);
+    } else if (WIDE_SIDE_VOWELS.includes(d.jung)) {
+      cho = fit(STROKES[d.cho], -1, 12, 52, 76);
+      jung = fit(STROKES[d.jung], 34, 0, 66, 100);
+    } else if (MIXED_VOWELS.includes(d.jung)) {
+      cho = fit(STROKES[d.cho], 4, -2, 58, 44);
+      jung = STROKES[d.jung];
+    } else {
+      cho = fit(STROKES[d.cho], 18, 0, 64, 52);
+      jung = fit(STROKES[d.jung], 0, 42, 100, 60);
+    }
+    const body = cho.concat(jung);
+    if (!d.jong) return body;
+    if (!STROKES[d.jong]) return null;
+    return fit(body, 0, 0, 100, 58).concat(fit(STROKES[d.jong], 17, 58, 66, 42));
   }
 
   // ---- 따라쓰기 판정 ----
@@ -138,7 +216,7 @@
   const STARS_PER_GIFT = 5;
 
   function newState() {
-    return { acorns: 30, stars: 0, giftsOpened: 0, owned: ['bed'], placed: [{ id: 'bed', x: 25, y: 72 }], wall: 'wall-sky', learned: {}, lastVisit: '' };
+    return { acorns: 30, stars: 0, giftsOpened: 0, owned: ['bed'], placed: [{ id: 'bed', x: 25, y: 72 }], wall: 'wall-sky', learned: {}, lastVisit: '', progress: {}, openAll: false };
   }
 
   function addReward(state, stars, key) {
@@ -182,7 +260,8 @@
   }
 
   const api = {
-    CONSONANTS, VOWELS, WORDS, STROKES, STARS_PER_GIFT,
+    CONSONANTS, VOWELS, WORDS, CHAPTERS, STAGES, STROKES, STARS_PER_GIFT, BATCHIM_SOUND,
+    letter, josa, stagesDone, chapterOpen, stageOpen, completeStage,
     compose, decompose, strokesFor, resample, advance, sweep,
     newState, addReward, giftsWaiting, openGift, buy, shuffle,
   };

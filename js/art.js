@@ -53,5 +53,16 @@
     { id: 'wall-night', name: '별밤 방', price: 40, css: 'radial-gradient(#ffe58a 2px,transparent 3px) 0 0/53px 61px, radial-gradient(#fff 1px,transparent 2px) 20px 30px/37px 43px, #4a4580' },
   ];
 
-  root.Art = { mole, ITEMS, WALLS };
+  const acorn = svg(e(50, 62, 30, 32, '#d8934a') + p('M50 94 V99') + p('M16 48 Q18 18 50 18 Q82 18 84 48 Z', '#8a5a2b') + p('M50 18 Q50 8 60 5') + e(38, 68, 5, 9, '#f2bd7a'));
+
+  // 챕터를 끝내면 받는 트로피. 가게와 선물 상자에는 나오지 않는다.
+  const TROPHY_COLORS = ['#ffc933', '#ff9f43', '#6fb7e8', '#57b46f', '#e8503a', '#ff8fa3', '#7fd0d0', '#b79be8', '#f2a900', '#8fd05a', '#6a8fe8', '#ff6fae'];
+  const trophy = (i, letter) => ({
+    id: `trophy-${i}`, name: `${letter} 트로피`, price: 0, w: 14,
+    art: svg(r(30, 82, 40, 12, '#c98a4b') + r(44, 62, 12, 22, TROPHY_COLORS[i]) + p('M22 12 H78 V36 Q76 66 50 66 Q24 66 22 36 Z', TROPHY_COLORS[i]) +
+      p('M22 20 Q4 20 8 34 Q12 46 28 44 M78 20 Q96 20 92 34 Q88 46 72 44') +
+      `<text x="50" y="50" font-size="32" text-anchor="middle" stroke="none" fill="${INK}" font-family="Jua, sans-serif">${letter}</text>`),
+  });
+
+  root.Art = { mole, acorn, trophy, ITEMS, WALLS };
 })(this);

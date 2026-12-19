@@ -173,6 +173,89 @@ const URL_ = 'http://127.0.0.1:4173/';
   result.dragKept = kept.x === moved.x && kept.y === moved.y;
   await shot('9-home-decorated');
 
+  // 글자 여행: 12챕터 × 5단계를 실제로 눌러 끝까지 간다 (시계를 빨리 돌린다)
+  await page.clock.install();
+  await page.reload();
+  await click('시작하기');
+  const tick = () => page.clock.runFor(6000);
+  const press = (sel) => page.locator(sel).click({ force: true });
+  const has = async (sel) => (await page.locator(sel).count()) > 0;
+  const seen = new Set();
+  const once = async (n) => { if (!seen.has(n)) { seen.add(n); await shot(n); } };
+  const closeModals = async () => {
+    await openGifts();
+    for (const n of ['다음 여행', '지도 보기']) {
+      if (await page.getByRole('button', { name: n }).count()) { await once('15b-chapter-clear'); await click(n); }
+    }
+  };
+  const playStage = async (c, i) => {
+    await press(`.stage >> nth=${i}`);
+    if (i === 0) {
+      for (const t of await page.locator('.meet button').all()) await t.click({ force: true });
+      await once('12-meet');
+    } else if (i < 4) {
+      for (let guard = 0; guard < 20 && !(await has('.stage')) && !(await has('.modal')); guard++) {
+        if (await has('.board')) {
+          const label = await page.getByRole('button', { name: '소리 듣기' }).textContent();
+          const ch = await page.evaluate(([text, n]) => {
+            const C = window.Core;
+            const x = C.CHAPTERS[n];
+            const all = [...(x.cons || ''), ...(x.vows || ''), ...x.words.flatMap(([w]) => [...w])];
+            return all.find((y) => `🔊 ${C.letter(y).name}` === text);
+          }, [label, c]);
+          await once(c >= 8 ? '13b-trace-batchim' : c >= 7 ? '13a-trace-double' : '13-trace');
+          await traceChar(ch);
+        } else if (await has('.tiles.pick')) {
+          const goal = (await page.getByRole('button', { name: '문제 다시 듣기' }).textContent()).replace('🔊 ', '');
+          const d = await page.evaluate((g) => window.Core.decompose(g), goal);
+          if (c >= 8) await once('14b-build-batchim'); else await once('14-build');
+          for (const k of ['cho', 'jung', 'jong']) if (d[k]) await page.locator(`.tiles.pick.${k} button`, { hasText: d[k] }).click();
+        } else if (await has('.choices')) {
+          await click((await page.locator('.ask').textContent()).replace('🔊 ', ''));
+        } else break;
+        await tick();
+      }
+    } else {
+      const n = await page.locator('.flip').count();
+      const labels = [];
+      for (let k = 0; k + 1 < n; k += 2) {
+        await press(`.flip >> nth=${k}`);
+        await press(`.flip >> nth=${k + 1}`);
+        labels[k] = await page.locator('.flip').nth(k).getAttribute('aria-label');
+        labels[k + 1] = await page.locator('.flip').nth(k + 1).getAttribute('aria-label');
+        await tick();
+      }
+      for (const w of new Set(labels)) {
+        const pair = labels.map((x, k) => (x === w ? k : -1)).filter((k) => k >= 0);
+        if (!(await has('.flip'))) break;
+        if ((await page.locator('.flip').nth(pair[0]).getAttribute('class')).includes('right')) continue;
+        await press(`.flip >> nth=${pair[0]}`);
+        await press(`.flip >> nth=${pair[1]}`);
+      }
+    }
+    await tick();
+    await closeModals();
+  };
+  await page.getByRole('button', { name: '글자 여행 떠나기' }).click();
+  await shot('11-map');
+  result.lockedAtStart = await page.locator('.stop.locked').count();
+  for (let c = 0; c < 12; c++) {
+    await press(`.stop >> nth=${c}`);
+    if (c === 0) await shot('15-chapter');
+    for (let i = 0; i < 5; i++) {
+      await playStage(c, i);
+      const done = (await state()).progress[c];
+      if (done !== i + 1) throw new Error(`챕터 ${c + 1} 단계 ${i + 1} 진행 안 됨 (${done})`);
+    }
+    if (!(await has('.stop'))) throw new Error(`챕터 ${c + 1} 끝난 뒤 지도가 안 나옴`);
+  }
+  result.chaptersCleared = Object.values((await state()).progress).filter((v) => v === 5).length;
+  result.trophies = (await state()).owned.filter((x) => x.startsWith('trophy-')).length;
+  await shot('16-map-clear');
+  await click('뒤로');
+  await shot('17-home-trophies');
+  await page.clock.resume();
+
   result.stars = (await state()).stars;
   result.gifts = (await state()).giftsOpened;
   await page.setViewportSize({ width: 320, height: 640 });

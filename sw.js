@@ -1,5 +1,5 @@
 // 인터넷이 되면 새 파일을, 안 되면 저장해 둔 파일을 쓴다.
-const CACHE = 'geuljajip-v1';
+const CACHE = 'geuljajip-v2';
 const FILES = ['./', 'index.html', 'style.css', 'js/core.js', 'js/art.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
