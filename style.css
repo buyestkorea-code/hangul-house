@@ -339,3 +339,10 @@ body.in-house main { flex: 1; min-height: 0; gap: 8px; }
 @media (orientation: landscape) and (max-height: 520px) {
   .mini .room { width: min(100%, 60dvh); }
 }
+
+/* 보상 장면은 뒤 화면을 가려서 친구·별·칭찬만 보이게 */
+.party { background: rgb(92 62 128 / .96); }
+@media (orientation: landscape) and (max-height: 520px) {
+  .party { gap: 2px; }
+  .star-friend { width: 34vmin; height: 34vmin; }
+}
