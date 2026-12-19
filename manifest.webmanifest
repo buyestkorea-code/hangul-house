@@ -1,0 +1,14 @@
+{
+  "name": "뚝딱 글자집",
+  "short_name": "글자집",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "lang": "ko",
+  "background_color": "#6fbf73",
+  "theme_color": "#6fbf73",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
