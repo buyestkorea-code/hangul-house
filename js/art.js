@@ -20,6 +20,27 @@
     e(36, 93, 11, 5, '#ff8fa3') + e(64, 93, 11, 5, '#ff8fa3')
   );
 
+  // 친구들: 직접 만든 캐릭터. 고른 친구가 방에서 함께 지낸다.
+  const eyes = (x1, x2, y) => [x1, x2].map((x) => `<ellipse cx="${x}" cy="${y}" rx="4" ry="5" fill="${INK}" stroke="none"/><circle cx="${x + 1.5}" cy="${y - 2}" r="1.5" fill="#fff" stroke="none"/>`).join('');
+  const blush = (x1, x2, y) => [x1, x2].map((x) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="3" fill="#ff8fb4" stroke="none"/>`).join('');
+  const smile = (y) => p(`M45 ${y} Q50 ${y + 5} 55 ${y}`);
+  const spark = (x, y, k, fill) => p(`M${x} ${y - k} Q${x} ${y} ${x + k} ${y} Q${x} ${y} ${x} ${y + k} Q${x} ${y} ${x - k} ${y} Q${x} ${y} ${x} ${y - k}Z`, fill || '#fff6a8');
+  const FRIENDS = [
+    { id: 'byeol', name: '별이', hello: ['안녕! 나는 별이야.', '반짝반짝, 오늘도 잘할 거야!', '내 요술봉 예쁘지?'],
+      art: svg(p('M50 4 L63 33 L95 36 L71 58 L79 91 L50 74 L21 91 L29 58 L5 36 L37 33 Z', '#ffd94d') + eyes(40, 60, 49) + blush(31, 69, 59) + smile(58) +
+        p('M78 70 L94 94') + spark(78, 68, 11, '#ff8fb4') + spark(14, 16, 8) + spark(87, 14, 6)) },
+    { id: 'mongsil', name: '몽실', hello: ['안녕! 나는 몽실이야.', '구름처럼 폭신폭신!', '우리 같이 놀자!'],
+      art: svg(p('M20 82 Q2 78 8 62 Q0 46 18 40 Q16 20 36 22 Q46 6 64 18 Q86 14 84 38 Q102 46 92 62 Q98 80 78 82 Q68 96 50 86 Q32 96 20 82Z', '#e6d9ff') +
+        eyes(38, 62, 52) + blush(27, 73, 62) + smile(61) + p('M28 88 V94 M72 88 V94') +
+        p('M50 30 L36 22 V38 Z M50 30 L64 22 V38 Z', '#6fd3c0') + c(50, 30, 5, '#6fd3c0')) },
+    { id: 'kong', name: '콩콩', hello: ['삐약! 나는 콩콩이야.', '왕관 멋지지? 삐약!', '한 글자 더 해 볼까?'],
+      art: svg(p('M38 92 L34 98 M38 92 L42 98 M62 92 L58 98 M62 92 L66 98') + e(50, 62, 34, 31, '#ffe066') +
+        e(17, 64, 9, 15, '#ffcf33') + e(83, 64, 9, 15, '#ffcf33') +
+        p('M32 34 L30 10 L41 22 L50 6 L59 22 L70 10 L68 34 Z', '#ff8fb4') + c(50, 27, 4, '#8fd6ff') +
+        eyes(39, 61, 55) + blush(29, 71, 67) + p('M43 64 L50 60 L57 64 L50 72 Z', '#ff9f43')) },
+    { id: 'duri', name: '두리', hello: ['안녕! 나는 두리야.', '같이 글자 놀이 하자!', '간지러워, 히히!'], art: mole },
+  ];
+
   // w = 방 너비에 대한 %, price = 도토리
   const ITEMS = [
     { id: 'bed', name: '침대', price: 30, w: 32, art: r(6, 30, 12, 62, '#c98a4b') + r(14, 56, 80, 24, '#fff') + r(36, 52, 58, 30, '#6fb7e8', 9) + e(29, 56, 13, 8, '#fff7d6') + r(84, 62, 10, 30, '#c98a4b') },
@@ -44,6 +65,13 @@
     { id: 'cake', name: '케이크', price: 35, w: 16, art: r(18, 52, 64, 38, '#ff8fa3') + p('M18 62 Q26 74 34 62 T50 62 T66 62 T82 62 V52 H18Z', '#fff') + r(46, 26, 8, 26, '#6fb7e8', 2) + p('M50 8 Q60 20 50 26 Q40 20 50 8Z', '#ffc933') },
     { id: 'tent', name: '놀이 텐트', price: 55, w: 27, art: p('M50 8 L94 92 H6 Z', '#6fb7e8') + p('M50 34 L70 92 H30 Z', '#2d2440') + p('M50 8 V0') + p('M50 2 L68 7 L50 13Z', '#e8503a') },
     { id: 'star', name: '별 장식', price: 15, w: 9, art: p('M50 8 L62 36 L92 39 L69 59 L76 90 L50 73 L24 90 L31 59 L8 39 L38 36Z', '#ffc933') },
+    { id: 'canopy', name: '공주 침대', price: 60, w: 36, art: p('M8 40 Q50 -8 92 40', '#ffb3cd') + p('M8 40 Q18 56 10 70 M92 40 Q82 56 90 70') + r(10, 66, 80, 22, '#fff') + r(36, 62, 54, 24, '#c9a7ff', 9) + e(27, 66, 12, 8, '#ffb3cd') + p('M10 40 V96 M90 40 V96') + spark(50, 14, 9) },
+    { id: 'vanity', name: '화장대', price: 45, w: 22, art: e(50, 30, 24, 28, '#ffb3cd') + e(50, 30, 17, 21, '#dff3ff') + p('M42 24 L52 14 M44 34 L60 18') + r(12, 58, 76, 18, '#c9a7ff') + p('M22 76 L18 96 M78 76 L82 96') + c(50, 67, 3, '#ffd94d') },
+    { id: 'wand', name: '요술봉', price: 25, w: 12, art: p('M22 92 L58 46', 'none') + p('M62 6 L71 26 L93 29 L77 44 L81 66 L62 55 L43 66 L47 44 L31 29 L53 26 Z', '#ffd94d') + c(62, 39, 8, '#ff8fb4') + spark(20, 26, 9) + spark(90, 78, 7) },
+    { id: 'tiara', name: '왕관', price: 30, w: 14, art: p('M10 74 L8 34 L30 52 L50 18 L70 52 L92 34 L90 74 Q50 88 10 74Z', '#ffd94d') + c(50, 62, 8, '#ff8fb4') + c(27, 66, 5, '#8fd6ff') + c(73, 66, 5, '#8fd6ff') + c(50, 16, 5, '#fff') },
+    { id: 'ribbon', name: '큰 리본', price: 20, w: 14, art: p('M50 44 Q14 12 8 34 Q4 60 50 52 Q96 60 92 34 Q86 12 50 44Z', '#c9a7ff') + p('M46 54 L30 90 L44 82 L52 92 L54 54Z', '#c9a7ff') + c(50, 48, 11, '#ffd94d') },
+    { id: 'cushion', name: '하트 방석', price: 20, w: 17, art: p('M50 88 C2 60 10 14 36 20 Q46 22 50 34 Q54 22 64 20 C90 14 98 60 50 88Z', '#ff8fb4') + p('M26 38 Q28 28 38 30') },
+    { id: 'rainbow', name: '무지개', price: 50, w: 34, art: p('M6 78 Q50 -4 94 78 H80 Q50 24 20 78Z', '#ff8fb4') + p('M20 78 Q50 24 80 78 H68 Q50 46 32 78Z', '#ffd94d') + p('M32 78 Q50 46 68 78 H58 Q50 64 42 78Z', '#8fd6ff') + c(12, 80, 10, '#fff') + c(88, 80, 10, '#fff') },
   ].map((it) => ({ ...it, art: svg(it.art) }));
 
   const WALLS = [
@@ -52,6 +80,12 @@
     { id: 'wall-pink', name: '딸기 방', price: 25, css: 'radial-gradient(#fff 5px,transparent 6px) 0 0/46px 46px, #ffc9d3' },
     { id: 'wall-night', name: '별밤 방', price: 40, css: 'radial-gradient(#ffe58a 2px,transparent 3px) 0 0/53px 61px, radial-gradient(#fff 1px,transparent 2px) 20px 30px/37px 43px, #4a4580' },
   ];
+
+  WALLS.push(
+    { id: 'wall-ribbon', name: '리본 방', price: 35, css: 'radial-gradient(#ff8fb4 4px,transparent 5px) 0 0/30px 30px, repeating-linear-gradient(90deg,#ffe3ee 0 30px,#ffd1e2 30px 60px)' },
+    { id: 'wall-magic', name: '마법 방', price: 45, css: 'radial-gradient(#fff 2px,transparent 3px) 0 0/41px 47px, linear-gradient(160deg,#c9a7ff,#ffb3cd 70%,#ffe3a8)' },
+    { id: 'wall-cloud', name: '구름 방', price: 35, css: 'radial-gradient(ellipse 26px 15px,#fff 98%,transparent) 0 0/96px 62px, #cfeaff' },
+  );
 
   const acorn = svg(e(50, 62, 30, 32, '#d8934a') + p('M50 94 V99') + p('M16 48 Q18 18 50 18 Q82 18 84 48 Z', '#8a5a2b') + p('M50 18 Q50 8 60 5') + e(38, 68, 5, 9, '#f2bd7a'));
 
@@ -64,5 +98,5 @@
       `<text x="50" y="50" font-size="32" text-anchor="middle" stroke="none" fill="${INK}" font-family="Jua, sans-serif">${letter}</text>`),
   });
 
-  root.Art = { mole, acorn, trophy, ITEMS, WALLS };
+  root.Art = { acorn, trophy, FRIENDS, ITEMS, WALLS };
 })(this);

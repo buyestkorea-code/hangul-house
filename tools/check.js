@@ -13,11 +13,11 @@ const URL_ = 'http://127.0.0.1:4173/';
   // 아이콘
   const icon = await browser.newPage();
   await icon.goto(URL_);
-  const moleSvg = await icon.evaluate(() => window.Art.mole);
+  const moleSvg = await icon.evaluate(() => window.Art.FRIENDS[0].art);
   fs.mkdirSync(path.join(root, 'icons'), { recursive: true });
   for (const size of [180, 192, 512]) {
     await icon.setViewportSize({ width: size, height: size });
-    await icon.setContent(`<body style="margin:0;background:#bfe3f5;height:100vh;display:grid;place-items:center"><div style="width:80%;height:80%">${moleSvg.replace('<svg ', '<svg width="100%" height="100%" ')}</div></body>`);
+    await icon.setContent(`<body style="margin:0;background:#ffb8d2;height:100vh;display:grid;place-items:center"><div style="width:80%;height:80%">${moleSvg.replace('<svg ', '<svg width="100%" height="100%" ')}</div></body>`);
     await icon.screenshot({ path: path.join(root, 'icons', `icon-${size}.png`) });
   }
   await icon.close();
@@ -362,6 +362,29 @@ const URL_ = 'http://127.0.0.1:4173/';
   result.missionClaimed = (await state()).daily.claimed;
   await goHome();
 
+  await page.reload();
+  await click('시작하기');
+  await click('친구 콩콩');
+  result.buddy = (await state()).buddy;
+  await click('집 꾸미기');
+  await click('내 스티커');
+  await page.getByLabel('스티커 그림 넣기').setInputFiles('icons/icon-512.png');
+  await click('내 스티커 1');
+  await page.reload();
+  await click('시작하기');
+  await page.locator('.thing img').waitFor();
+  result.stickerKept = (await page.locator('.thing img').count()) === 1;
+  await shot('30-home-sticker');
+  await click('집 꾸미기');
+  await click('내 스티커');
+  await click('스티커 지우기');
+  await click('내 스티커 1');
+  result.stickerRemoved = (await state()).placed.every((p) => !p.id.startsWith('my-')) && (await page.locator('.cell').count()) === 0;
+  await click('벽지');
+  await shot('31-walls');
+  await click('물건');
+  await shot('32-items');
+  await click('집으로 가기');
   result.stars = (await state()).stars;
   result.gifts = (await state()).giftsOpened;
   await page.setViewportSize({ width: 320, height: 640 });
