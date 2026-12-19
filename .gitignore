@@ -1,3 +1,4 @@
 replica/
 node_modules/
 *.log
+.wrangler/
