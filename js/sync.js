@@ -55,8 +55,11 @@
     if (!got) return null;
     ready = true;
     const remote = got.data.state;
-    // 이 기기가 처음 연결되는 것이면 서버 기록이 먼저다. 빈 기기가 기록을 덮지 않게 한다.
-    const take = remote && (!info.synced || remote.savedAt > (local.savedAt || 0));
+    // 처음 연결하는 기기: 별이 더 많은 쪽(더 많이 논 기록)을 남긴다. 빈 기기가 기록을 덮지 않고,
+    // 많이 놀던 기기가 거의 빈 서버 기록에 덮이지도 않는다. 같으면 서버가 먼저다.
+    const richer = Boolean(remote) && !info.synced && Boolean(local.name) && (local.stars || 0) > (remote.stars || 0);
+    if (richer) local.savedAt = Date.now(); // 서버가 옛 기록으로 보고 돌려보내지 않게
+    const take = remote && !richer && (!info.synced || remote.savedAt > (local.savedAt || 0));
     // 서버 기록을 쓰기로 했으면, 연결 전에 모아 둔 이 기기의 기록은 버린다
     if (take) {
       pending = null;
